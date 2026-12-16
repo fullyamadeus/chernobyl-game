@@ -67,8 +67,10 @@ def void_worth(orm):
 
 
 def tip_worth(orm):
-    """Peak 'positive scram' from the graphite displacers (beta). Larger when more rods are fully out."""
-    return max(0.5, 2.5 - 0.05 * orm)
+    """Peak 'positive scram' from the graphite displacers (beta). Larger when more rods are fully out.
+    Steep in ORM so that a scram during normal operation (ORM ~26) gives only a small bump,
+    while a scram with few rods left (ORM < ~15) can reach prompt criticality."""
+    return max(0.3, 2.5 - 0.08 * orm)
 
 
 # Xenon-135 / Iodine-135
@@ -193,10 +195,11 @@ def n_pumps(t):
     return 6 + (t >= T_0103) + (t >= T_0107)
 
 
-def flow(t):
-    if t < T_TEST:
+def flow(t, test_time=None):
+    test_time = T_TEST if test_time is None else test_time
+    if t < test_time:
         return n_pumps(t) * PUMP_FLOW
-    coast = math.exp(-(t - T_TEST) / 60.0)            # 4 pumps run down with the turbine
+    coast = math.exp(-(t - test_time) / 60.0)            # 4 pumps run down with the turbine
     return (4 + 4 * coast) * PUMP_FLOW
 
 
@@ -238,11 +241,18 @@ def xenon_prehistory():
 # =====================================================================
 # 4. SIMULATION
 # =====================================================================
-def simulate(orm0=26.0):
+def simulate(orm0=26.0, az5_time=None, test_time=None, t_end=None):
+    """az5_time: when AZ-5 is pressed (default 01:23:40).
+    test_time: when the turbine test starts (default 01:23:04; math.inf = never).
+    t_end: stop time (default 01:24:00, or 30 s after an early AZ-5)."""
+    az5_time = T_AZ5 if az5_time is None else az5_time
+    test_time = T_TEST if test_time is None else test_time
+    if t_end is None:
+        t_end = at(1, 24, 0) if az5_time >= T_AZ5 else az5_time + 30.0
     I, X = xenon_prehistory()
     P = 1600e6
     tf = T_COOL + (1 - F_DIRECT) * P / H_FUEL
-    m = flow(0.0)
+    m = flow(0.0, test_time)
     p_cool = H_FUEL * (tf - T_COOL) + F_DIRECT * P
     alpha = void_equilibrium(p_cool, m, subcooling(0.0, p_cool, m))
 
@@ -265,18 +275,18 @@ def simulate(orm0=26.0):
                            "depth", "a_th", "patm", "setp")}
     t, boom_t = 0.0, None
     while True:
-        dt = 0.25 if t < at(1, 23, 30) else (0.01 if t < T_AZ5 else 0.0005)
+        dt = 0.25 if t < min(at(1, 23, 30), az5_time - 10) else (0.01 if t < az5_time else 0.0005)
         # --- control rods ---
-        if t < T_AZ5:
+        if t < az5_time:
             err = math.log(P / (setpoint(t) * 1e6))
             integ += 0.2 * err * dt
             target = integ + 5.0 * err
             orm = max(0.0, orm + float(np.clip(target - orm, -1.0 * dt, 1.0 * dt)))
             depth = None
         else:
-            depth = ROD_SPEED * (t - T_AZ5)
+            depth = ROD_SPEED * (t - az5_time)
         # --- coolant ---
-        m = flow(t)
+        m = flow(t, test_time)
         p_cool = H_FUEL * (tf - T_COOL) + F_DIRECT * P
         a_eq = void_equilibrium(p_cool, m, subcooling(t, p_cool, m))
         alpha += (a_eq - alpha) * (1 - math.exp(-dt / TAU_VOID))
@@ -294,7 +304,7 @@ def simulate(orm0=26.0):
         I += dI * dt
         X += dX * dt
         p_cool_lag += (p_cool - p_cool_lag) * (1 - math.exp(-dt / 20.0))
-        if t < T_TEST:   # turbine valves hold drum pressure near 70 atm
+        if t < test_time:   # turbine valves hold drum pressure near 70 atm
             p_atm += dt * ((p_cool - p_cool_lag) / 2e9 - (p_atm - P_ATM0) / 120.0)
         else:            # turbine stop valves closed: only the dump valves remove steam
             p_atm += dt * (p_cool - min(p_cool_lag, 600e6)) / 2e9
@@ -309,7 +319,7 @@ def simulate(orm0=26.0):
         if t_local > T_MELT:
             boom_t = t
             break
-        if t > at(1, 24, 0):
+        if t > t_end:
             break
     out = {k: np.array(v) for k, v in rec.items()}
     out["boom_t"] = boom_t
