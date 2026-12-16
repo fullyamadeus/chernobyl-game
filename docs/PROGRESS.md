@@ -15,14 +15,22 @@
   SIB pumps/flow/pressure, SIT turbine/test lamps, SKALA CRT on the side table; annunciator strip with lamp
   test (E on the SIB desk button, interact.js); event log (Tab, L for RU/EN).
 - Sim/export: pump_counts() in the sim; main timeline has pumps / pumps_coast columns.
+- Milestone 2b (16 Dec): job sheet (J) with tasks from §11 (test program, 4 readings typed into the
+  sheet and checked ±5 %, 3 phone calls relayed on the intercom, SKALA printout to the supervisor desk,
+  oscillograph button); tension 0–3 (§12) driving annunciator blink rate and a red light at 2+;
+  diary on the SKALA terminal (localStorage, pixel canvas, hidden textarea for input);
+  8 readable documents incl. 2 classified (§14), L switches RU/EN. New: intercom, SKALA printer.
 
 ## Next
-- Milestone 2b: tasks (§11) and tension levels (§12); red annunciator light at tension 2+.
-- Milestone 3: AZ-5 interaction and scenario switching (interact.js is ready for the cover/button), interactible objects (section 14).
+- Milestone 3: AZ-5 cover and button (interact.js), scenario switching, the three endings as text
+  cards with the player's test log (tasks.testLog), early-AZ-5 tension rule (§12).
+- Decide: keep the diary on the SKALA terminal, or add a terminal desk by the door (DESIGN §11 says "by the door").
 
 ## Known issues
 - 60 fps on the target i3 laptop not yet verified (only tested headless with software rendering).
 - The night plays in ~8.5 min, not ~10: main ends at the explosion, ~16 s into the slow-motion segment.
 - Which pump numbers coast (13, 14, 23, 24) is a cosmetic choice; counts come from the sim.
+- Phone call times and messages (23:12, 00:05, 01:10) and reading windows are design choices, untuned.
+- Diary entries are per browser and per address (localhost vs 127.0.0.1 differ); no file export.
 - Export: run with OPENBLAS_NUM_THREADS=1, otherwise 8 workers x 8 BLAS threads thrash (~9 min when set).
 - No intro yet; playback starts at 23:10 when the pointer locks.
