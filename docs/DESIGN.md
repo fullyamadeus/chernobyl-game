@@ -153,8 +153,8 @@ level (section 12). Sounds:
 1. Room blockout, first-person controls, one desk with a live power meter and clock from `main`. (done)
 2. Full playback: schedule, interpolation, all displays, annunciators, event log (Tab).
    Plus a room detail pass: dimmer lighting, props (section 2).
-2b. Tasks (section 11) and tension levels (section 12).
-3. AZ-5 interaction and scenario switching; all three endings as text cards.
+2b. Tasks and diary(section 11), tension levels (section 12), interactive documents (section 14).
+3. AZ-5 interaction and scenario switching; all three endings as text cards,  interactive documents (section 14).
 4. Audio (section 7).
 4b. Figures (section 13).
 5. Intro (SKALA boot/login), finale effects, ending screens.
@@ -182,6 +182,11 @@ turbine-test engineer: nothing on the reactor desk.
 | At phone events | Answer the phone, then relay the message on the intercom. |
 | 01:22:30 | Tear off the SKALA printout and bring it to the shift supervisor desk. |
 | 01:23:04 | Start the oscillograph on the turbine desk when the test begins. |
+
+//Special subtask - Journal
+-On the table with the computer rightt by the door, sitting on a computer (clicking e) should open a diary which the player can open and write anything he wants. The player can start a new diary entry, or he can select to read previous ones. Previous one should be stored somehwere so even when the game re starts theyre kept.
+-The UI of the diary should resemble a very simple text editor where the player can write. No need for fonts, headings, images or anything. Just typing and back space and new line. Also a side bar for displaying earlier entries. 
+-Use a pixalated font fitting the aesthetic
 
 Rules:
 - Tasks are optional. No fail state. Time never pauses for a task.
@@ -225,3 +230,10 @@ not model output:
   looking at panels; 2 walking between desks, leaning over the SIUR desk;
   3 fast moves and arms raised. Keep moves small so they don't look comic.
 - No speech animation; voices come through the intercom style text.
+
+## 14. Filler objects and interactibility 
+- In order to make the game feel more alive, make the clipboards and other notes found in the room and tables clickable, revealing files that are filled with stuff like previous logs of tests, orders, reports etc. 
+-They are purely cosmetic and dont alter anything, nor are they part of a task like in §11. The diary in 11 is also a seperate thing which you can write into, while these cosmetic docs and files will only be readable.
+-The UI should resemble a normal file reading in a game, where the letter takes up the centre of the screen while the background is still visable around the letter. You open and close a letter with E
+- The look of the letters and files should resemble 1980s soviet burocratic documents, also include some crossed out words here and there.
+- Some documents should not be opened and should say "classafied", which will also be said by a charachter when we add them (§13).

@@ -18,7 +18,7 @@
 
 ## Next
 - Milestone 2b: tasks (§11) and tension levels (§12); red annunciator light at tension 2+.
-- Milestone 3: AZ-5 interaction and scenario switching (interact.js is ready for the cover/button).
+- Milestone 3: AZ-5 interaction and scenario switching (interact.js is ready for the cover/button), interactible objects (section 14).
 
 ## Known issues
 - 60 fps on the target i3 laptop not yet verified (only tested headless with software rendering).
