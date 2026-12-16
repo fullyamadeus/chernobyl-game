@@ -16,12 +16,17 @@ function part(group, geo, mat, x, y, z, rx = 0) {
 
 function keys(group, mat) {
   // Rows of rod-control keys on the sloped panel (cosmetic for now).
-  const geo = new THREE.BoxGeometry(0.03, 0.03, 0.05);
-  const slope = 0.6;
+  // One InstancedMesh: a single draw call, and raycasts still report instanceId per key.
+  const im = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.03, 0.05), mat, 54);
+  const o = new THREE.Object3D();
+  o.rotation.x = 0.6;
   for (let row = 0; row < 3; row++) for (let i = 0; i < 18; i++) {
     const zz = 0.05 - row * 0.12;
-    part(group, geo, mat, -1.45 + i * 0.1, 0.96 - zz * 0.565, zz, slope);
+    o.position.set(-1.45 + i * 0.1, 0.96 - zz * 0.565, zz);
+    o.updateMatrix();
+    im.setMatrixAt(row * 18 + i, o.matrix);
   }
+  group.add(im);
 }
 
 export function buildSiurDesk(scene, colliders) {

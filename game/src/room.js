@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ROOM, onArc, DESKS } from './layout.js';
 import { noiseTex, floorTex, ceilingTex, panelTex } from './textures.js';
+import { makeBatch, splitGroups, m4 } from './batch.js';
 
 const lam = (opts) => new THREE.MeshLambertMaterial(opts);
 
@@ -31,21 +32,26 @@ function shell(scene) {
     m.position.set(x, y, z); m.rotation.y = ry;
     scene.add(m);
   }
-  // Dark skirting strip and the corridor door at the back.
+  // Dark skirting strip at the back (the door is in props.js).
   const trim = lam({ color: 0x3a3a32 });
   scene.add(box(w, 0.15, 0.04, trim, 0, 0.075, d / 2 - 0.02));
-  scene.add(box(1.2, 2.2, 0.08, lam({ map: noiseTex([110, 86, 60], 14) }), 8, 1.1, d / 2 - 0.04));
 }
 
+// Dim room: low ambient, three point lights in front of the panels, half the tubes dead.
 function lights(scene) {
-  scene.add(new THREE.HemisphereLight(0xe8f0e0, 0x403a30, 1.6));
-  const tubeMat = new THREE.MeshBasicMaterial({ color: 0xf4f8ec });
+  scene.add(new THREE.HemisphereLight(0xdfe8d8, 0x302a22, 0.4));
+  const lit = new THREE.MeshBasicMaterial({ color: 0xe6ebdc });
+  const dead = lam({ color: 0x4a4c46 });
+  const b = makeBatch(), tube = new THREE.BoxGeometry(2.4, 0.05, 0.3);
+  let i = 0;
   for (let x = -10; x <= 10; x += 4) for (const z of [-3, 1, 4.5]) {
-    scene.add(box(2.4, 0.05, 0.3, tubeMat, x, ROOM.h - 0.03, z));
+    b.add(tube, i % 4 === 1 || i === 10 ? dead : lit, m4(x, ROOM.h - 0.03, z));
+    i++;
   }
+  b.build(scene);
   for (const x of [-7, 0, 7]) {
-    const p = new THREE.PointLight(0xf0f4e6, 9, 14, 1.2);
-    p.position.set(x, 2.6, -1);
+    const p = new THREE.PointLight(0xf0f0dc, 7, 13, 1.2);
+    p.position.set(x, 2.8, -1.8);
     scene.add(p);
   }
 }
@@ -54,21 +60,19 @@ function panelWall(scene) {
   const mats = [0, 1, 2].map(() => lam({ map: panelTex() }));
   const plain = lam({ color: 0x6c8072 });
   const n = 21, sw = 1.1;
+  const b = makeBatch(), faces = splitGroups(new THREE.BoxGeometry(sw, 2.7, 0.5));
   for (let i = 0; i < n; i++) {
-    const x = (i - (n - 1) / 2) * sw;
-    const p = onArc(x, 0);
+    const p = onArc((i - (n - 1) / 2) * sw, 0);
     // Box faces: +x, -x, +y, -y, +z (front), -z
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sw, 2.7, 0.5),
-      [plain, plain, plain, plain, mats[i % 3], plain]);
-    m.position.set(p.x, 1.35, p.z); m.rotation.y = p.rotY;
-    scene.add(m);
+    faces.forEach((g, f) => b.add(g, f === 4 ? mats[i % 3] : plain, m4(p.x, 1.35, p.z, p.rotY)));
   }
   // Upper wall above the panels, up to the ceiling.
-  const frieze = lam({ color: 0x55665a });
+  const frieze = lam({ color: 0x55665a }), fg = new THREE.BoxGeometry(sw, 1.3, 0.3);
   for (let i = 0; i < n; i++) {
     const p = onArc((i - (n - 1) / 2) * sw, 0.1);
-    scene.add(box(sw, 1.3, 0.3, frieze, p.x, 3.35, p.z, p.rotY));
+    b.add(fg, frieze, m4(p.x, 3.35, p.z, p.rotY));
   }
+  b.build(scene);
   // Rod position display: round panel behind the SIUR desk (placeholder disk).
   const r = onArc(DESKS.siur - 2.3, 0.26);
   const disk = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), lam({ color: 0x2a2f2a }));

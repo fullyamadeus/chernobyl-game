@@ -5,6 +5,7 @@ import { loadTimeline, makeSampler } from './timeline.js';
 import { makePlayback } from './playback.js';
 import { buildRoom } from './room.js';
 import { buildSiurDesk } from './desk.js';
+import { buildProps } from './props.js';
 import { makeClock, clockString } from './clock.js';
 import { makeControls } from './controls.js';
 import { onArc } from './layout.js';
@@ -30,6 +31,8 @@ addEventListener('resize', () => {
 
 const colliders = buildRoom(scene);
 const { meter } = buildSiurDesk(scene, colliders);
+buildProps(scene, colliders);
+if (params.has('debug')) window.dbg = { scene, renderer, camera };
 const clock = makeClock();
 const cp = onArc(-1, 0.27);
 clock.mesh.position.set(cp.x, 3.4, cp.z);
@@ -62,7 +65,8 @@ function updateDisplays() {
   clock.update({ seconds: clockStart + t });
   if (params.has('debug')) {
     debugEl.textContent = `t=${t.toFixed(2)}  ${clockString(clockStart + t)}  ` +
-      `${playback.segment.label}  P=${sample('P', t).toFixed(1)}`;
+      `${playback.segment.label}  P=${sample('P', t).toFixed(1)}  ` +
+      `calls=${renderer.info.render.calls} tris=${renderer.info.render.triangles}`;
   }
 }
 

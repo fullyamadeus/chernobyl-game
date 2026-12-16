@@ -1,13 +1,13 @@
 // Small procedural textures with NearestFilter (low-res look).
 import * as THREE from 'three';
 
-function canvas(w, h) {
+export function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   return [c, c.getContext('2d')];
 }
 
-function finish(c, rx = 1, ry = 1) {
+export function finish(c, rx = 1, ry = 1) {
   const t = new THREE.CanvasTexture(c);
   t.magFilter = THREE.NearestFilter;
   t.minFilter = THREE.NearestFilter;
@@ -19,9 +19,9 @@ function finish(c, rx = 1, ry = 1) {
 
 // Seeded random so the room looks the same each load.
 let seed = 1;
-function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+export function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
 
-function noise(ctx, w, h, [r, g, b], amt) {
+export function noise(ctx, w, h, [r, g, b], amt) {
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const n = (rnd() - 0.5) * amt;
     ctx.fillStyle = `rgb(${r + n},${g + n},${b + n})`;
@@ -67,6 +67,20 @@ export function panelTex() {
   }
   for (let y = 40; y < 60; y += 5) for (let x = 4; x < 30; x += 5) { // switches
     ctx.fillStyle = '#1b1b1b'; ctx.fillRect(x, y, 2, 3);
+  }
+  return finish(c);
+}
+
+// Floor scuffs: faint curved chair-wheel and shoe marks, transparent at the edges.
+export function scuffTex() {
+  const [c, ctx] = canvas(64, 64);
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 40; i++) {
+    const r = 6 + rnd() * 18, a0 = rnd() * Math.PI * 2, da = 0.3 + rnd() * 0.8;
+    const cx = 32 + (rnd() - 0.5) * 24, cy = 32 + (rnd() - 0.5) * 24;
+    ctx.strokeStyle = `rgba(30,22,14,${0.08 + rnd() * 0.14})`;
+    ctx.beginPath(); ctx.arc(cx, cy, r, a0, a0 + da);
+    if (Math.hypot(cx - 32, cy - 32) + r < 30) ctx.stroke();
   }
   return finish(c);
 }
