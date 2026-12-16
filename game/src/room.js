@@ -73,11 +73,7 @@ function panelWall(scene) {
     b.add(fg, frieze, m4(p.x, 3.35, p.z, p.rotY));
   }
   b.build(scene);
-  // Rod position display: round panel behind the SIUR desk (placeholder disk).
-  const r = onArc(DESKS.siur - 2.3, 0.26);
-  const disk = new THREE.Mesh(new THREE.CircleGeometry(0.9, 20), lam({ color: 0x2a2f2a }));
-  disk.position.set(r.x, 1.75, r.z); disk.rotation.y = r.rotY;
-  scene.add(disk);
+  // The rod position display (rodpanel.js) sits on this wall left of the SIUR desk.
 }
 
 // Plain console blocks for the desks not built yet.

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { onArc, DESKS } from './layout.js';
 import { noiseTex } from './textures.js';
 import { makePowerMeter } from './powermeter.js';
+import { makeSiurReadout } from './siurreadout.js';
+import { makeChartRecorder } from './chartrecorder.js';
 
 const W = 3.4;
 
@@ -51,11 +53,17 @@ export function buildSiurDesk(scene, colliders) {
   const meter = makePowerMeter();
   meter.mesh.position.set(-0.6, 1.4, -0.249);
   g.add(meter.mesh);
+  // Reactivity / period readout and the chart recorder, right of the meter.
+  const readout = makeSiurReadout();
+  readout.mesh.position.set(0.3, 1.4, -0.249);
+  const chart = makeChartRecorder();
+  chart.mesh.position.set(0.95, 1.37, -0.249);
+  g.add(readout.mesh, chart.mesh);
 
   const p = onArc(DESKS.siur, 2.2);
   g.position.set(p.x, 0, p.z);
   g.rotation.y = p.rotY;
   scene.add(g);
   colliders.push({ x: p.x, z: p.z, rot: p.rotY, hw: W / 2, hd: 0.5 });
-  return { meter };
+  return { meter, readout, chart };
 }

@@ -1,5 +1,6 @@
 // Entry: renderer, scene, data loading, main loop.
-// URL params: ?t=<sim seconds> start time, ?debug shows sim time/segment.
+// URL params: ?t=<sim seconds> start time; ?debug=1 shows sim time/segment and enables
+// debug keys (N next segment, ] speed x10, [ speed x1).
 import * as THREE from 'three';
 import { loadTimeline, makeSampler } from './timeline.js';
 import { makePlayback } from './playback.js';
@@ -8,7 +9,17 @@ import { buildSiurDesk } from './desk.js';
 import { buildProps } from './props.js';
 import { makeClock, clockString } from './clock.js';
 import { makeControls } from './controls.js';
-import { onArc } from './layout.js';
+import { onArc, DESKS } from './layout.js';
+import { mountAt } from './display.js';
+import { makeEvents } from './events.js';
+import { makeDebugKeys } from './debugkeys.js';
+import { makeRodPanel } from './rodpanel.js';
+import { makeSibPanel } from './sibpanel.js';
+import { makeSitPanel } from './sitpanel.js';
+import { makeSkala } from './skala.js';
+import { makeAnnunciators } from './annunciators.js';
+import { makeEventLog } from './eventlog.js';
+import { makeInteract } from './interact.js';
 
 const params = new URLSearchParams(location.search);
 const overlay = document.getElementById('overlay');
@@ -30,25 +41,55 @@ addEventListener('resize', () => {
 });
 
 const colliders = buildRoom(scene);
-const { meter } = buildSiurDesk(scene, colliders);
+const { meter, readout, chart } = buildSiurDesk(scene, colliders);
 buildProps(scene, colliders);
-if (params.has('debug')) window.dbg = { scene, renderer, camera };
 const clock = makeClock();
 const cp = onArc(-1, 0.27);
 clock.mesh.position.set(cp.x, 3.4, cp.z);
 clock.mesh.rotation.y = cp.rotY;
 scene.add(clock.mesh);
 const controls = makeControls(camera, renderer.domElement, colliders);
+const interact = makeInteract(camera, document.getElementById('hint'));
+
+const rods = makeRodPanel();
+scene.add(mountAt(rods.mesh, DESKS.siur - 2.3, 0.26, 0, 1.75, 0));
+const sib = makeSibPanel();
+scene.add(mountAt(sib.mesh, DESKS.sib, 2.2, -0.4, 1.05, -0.249));
+const skala = makeSkala(scene);
+const annunciators = makeAnnunciators(scene);
+
+// Lamp test button on the SIB riser.
+const lampBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10),
+  new THREE.MeshLambertMaterial({ color: 0xe8e4d0 }));
+lampBtn.geometry.rotateX(Math.PI / 2);
+scene.add(mountAt(lampBtn, DESKS.sib, 2.2, 0.75, 1.05, -0.235));
+interact.register(lampBtn, 'ОПРОБОВАНИЕ ЛАМП / Lamp test', () => annunciators.lampTest());
 
 const data = await loadTimeline().catch((e) => {
   overlayText.textContent = `Could not load data/timeline.json\n${e.message}`;
   throw e;
 });
 const sample = makeSampler(data.main);
-const playback = makePlayback(data.schedule);
+if (!data.main.pumps) {
+  overlayText.textContent = 'timeline.json has no pump counts: run python sim/export_timeline.py';
+  throw new Error('timeline.json is out of date');
+}
 const tEnd = data.main.t[data.main.t.length - 1];
+const playback = makePlayback(data.schedule, tEnd);
 const clockStart = data.meta.clock_start_seconds_of_day;
-if (params.has('t')) playback.seek(parseFloat(params.get('t')) || 0);
+const sit = makeSitPanel(data.meta.times.test_start);
+scene.add(mountAt(sit.mesh, DESKS.sit, 2.2, 0, 1.05, -0.249));
+
+const events = makeEvents(data.events);
+const log = makeEventLog(document.getElementById('log'), clockStart);
+events.on((e) => log.add(e));
+events.on((e, info) => annunciators.onEvent(e, info));
+let jumped = false;
+if (params.has('t')) { playback.seek(parseFloat(params.get('t')) || 0); jumped = true; }
+if (params.has('debug')) {
+  makeDebugKeys(playback, () => { jumped = true; });
+  window.dbg = { scene, renderer, camera, playback };   // for automated checks
+}
 
 const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD move · Shift walk faster · Mouse look · Esc pause';
 overlayText.textContent = START_TEXT;
@@ -59,14 +100,21 @@ controls.plc.addEventListener('unlock', () => {
   overlay.classList.remove('hidden');
 });
 
-function updateDisplays() {
-  const t = Math.min(playback.time, tEnd);
-  meter.update({ P: sample('P', t), setp: sample('setp', t) });
-  clock.update({ seconds: clockStart + t });
+const FIELDS = ['P', 'setp', 'rho', 'period', 'orm', 'depth', 'xe', 'void', 'tfmax',
+  'spec_fast', 'spec_epi', 'spec_th', 'flow', 'patm', 'pumps', 'pumps_coast'];
+const displays = [meter, readout, chart, clock, rods, sib, sit, skala];
+
+function updateDisplays(now) {
+  const t = playback.time;
+  const state = { t, seconds: clockStart + t };
+  for (const f of FIELDS) state[f] = sample(f, t);
+  for (const d of displays) d.update(state);
+  annunciators.update(now / 1000);
   if (params.has('debug')) {
     debugEl.textContent = `t=${t.toFixed(2)}  ${clockString(clockStart + t)}  ` +
-      `${playback.segment.label}  P=${sample('P', t).toFixed(1)}  ` +
-      `calls=${renderer.info.render.calls} tris=${renderer.info.render.triangles}`;
+      `${playback.segment.label}  x${playback.speed}  P=${state.P.toFixed(1)}  ` +
+      `calls=${renderer.info.render.calls} tris=${renderer.info.render.triangles}` +
+      (playback.finished ? '  END' : '');
   }
 }
 
@@ -79,7 +127,10 @@ renderer.setAnimationLoop((now) => {
     controls.update(dt);
     playback.advance(dt);
   }
+  events.update(playback.time, jumped);
+  jumped = false;
+  interact.update(controls.plc.isLocked);
   sinceDisplay += dt;
-  if (sinceDisplay >= DISPLAY_DT) { sinceDisplay = 0; updateDisplays(); }
+  if (sinceDisplay >= DISPLAY_DT) { sinceDisplay = 0; updateDisplays(now); }
   renderer.render(scene, camera);
 });

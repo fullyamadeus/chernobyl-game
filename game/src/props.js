@@ -148,7 +148,7 @@ export function buildProps(scene, colliders) {
     k.box(skala, [0.04, 0.72, 0.04], 0x55574f, [x, 0, z]);
   }
   mug(k, skala, -0.1, 0.75, 0.3, 0xe6e2d6);
-  clipboard(k, skala, [0, 0.75, -0.15, Math.PI / 2 + 0.1]);
+  clipboard(k, skala, [-0.1, 0.75, -0.38, Math.PI / 2 + 0.1]);
   colliders.push({ x: 11.95, z: 2.65, rot: 0, hw: 0.35, hd: 0.5 });
 
   // Chairs (small colliders so the player bumps into them).

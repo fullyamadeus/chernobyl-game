@@ -195,6 +195,14 @@ def n_pumps(t):
     return 6 + (t >= T_0103) + (t >= T_0107)
 
 
+def pump_counts(t, test_time=None):
+    """(pumps at full speed, pumps coasting down with the turbine) for the displays."""
+    test_time = T_TEST if test_time is None else test_time
+    if t < test_time:
+        return n_pumps(t), 0
+    return 4, 4
+
+
 def flow(t, test_time=None):
     test_time = T_TEST if test_time is None else test_time
     if t < test_time:

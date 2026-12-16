@@ -63,8 +63,9 @@ def period_and_spectrum(a_th, tf):
     return period, spec
 
 
-def columns(sim, ts):
-    """Sample a sim result at times ts and return a dict of lists."""
+def columns(sim, ts, test_time=None):
+    """Sample a sim result at times ts and return a dict of lists.
+    With test_time, also add the pump counts (main timeline only)."""
     idx = np.clip(np.searchsorted(sim["t"], ts), 0, len(sim["t"]) - 1)
     tf = sim["tf"][idx]
     per, sf, se, sth = [], [], [], []
@@ -90,6 +91,10 @@ def columns(sim, ts):
         "spec_epi": [round(float(v), 5) for v in se],
         "spec_th": [round(float(v), 5) for v in sth],
     }
+    if test_time is not None:
+        pc = [c.pump_counts(float(sim["t"][i]), test_time) for i in idx]
+        col["pumps"] = [p for p, _ in pc]
+        col["pumps_coast"] = [q for _, q in pc]
     return col
 
 
@@ -207,7 +212,7 @@ def export_main():
     if sim["boom_t"] is not None:
         events += finale_events(sim["boom_t"])
     events.sort(key=lambda e: e["t"])
-    return columns(sim, ts), events, sim["boom_t"], float(sim["P"].max() / 1e6)
+    return columns(sim, ts, c.T_TEST), events, sim["boom_t"], float(sim["P"].max() / 1e6)
 
 
 # ---------------------------------------------------------------------
@@ -333,6 +338,8 @@ def main():
                 "flow": "coolant flow, kg/s", "depth": "AZ-5 rod insertion, m of 7 (-1 = not pressed)",
                 "patm": "steam drum pressure, atm", "period": "reactor period, s (0 = infinite)",
                 "spec_fast/spec_epi/spec_th": "neutron spectrum shares (dominant eigenvector)",
+                "pumps": "main circulation pumps at full speed (main timeline only)",
+                "pumps_coast": "pumps coasting down with turbine 8 after the test starts (main only)",
             },
         },
         "schedule": schedule(),
