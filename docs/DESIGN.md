@@ -6,17 +6,18 @@ unit 4 control room (БЩУ-4) of the Chernobyl NPP from 23:10 on 25 April to
 01:23:44 on 26 April 1986 and watches the night unfold. About 10 minutes real time.
 
 - The player is a fictional engineer from the turbine test team (Dontekhenergo),
-  in the room to watch the turbine rundown test. They can walk, look, and press
-  buttons, switches and phones. Almost nothing changes history.
+  in the room for the turbine rundown test. They can walk, look, press buttons,
+  switches and phones, and do small tasks that fit their role (section 11).
+  Tasks never change the physics. Almost nothing changes history.
 - One thing can: the AZ-5 emergency button. Pressing it early runs a
   precomputed physics scenario, and the physics decides the ending (section 6).
 - Every number shown comes from `data/timeline.json`, produced by
   `sim/chernobyl_sim.py` through `sim/export_timeline.py`. The game never invents numbers.
 
-Tone: quiet, procedural, tense. Hum, relays, printers, phone calls, the shift
-talking over the intercom. No music until the end. No characters on screen at
-first; voices come from the intercom and phones. Add low-poly figures later if
-free CC0 models that fit are found.
+Tone: procedural and tense, with tension rising in steps that follow the history
+(section 12). Hum, relays, printers, phone calls, the shift talking over the
+intercom. No music until the end. 4–6 procedural low-poly figures work in the
+room (section 13); people outside the room speak over the intercom and phones.
 
 ## 2. The room (БЩУ-4)
 A long, windowless room with a curved bank of panels along one wall and the
@@ -35,6 +36,11 @@ desks, linoleum floor. Approximate layout, left to right along the panel wall:
 
 There's a door to the corridor at the back (locked, only rattles at the explosion).
 Room size is about 25 × 12 m, ceiling 4 m.
+
+Lighting is dimmer than the real room (an artistic choice; the real БЩУ was
+brightly lit). Props: mugs, paper logbooks, the printed test program,
+clipboards, desk phones, chairs, cable trays, numbered panel plates, a door
+with a push bar and a small wired-glass window.
 
 ## 3. Time and playback
 Sim time t = 0 is 23:10:00. The game plays the night by segments, using the
@@ -77,6 +83,7 @@ Cosmetic (do not change the data):
 - Tear off the SKALA printout at 01:22:30: a paper sheet showing "ОЗР = 6.6".
 - Chart recorder paper scrolls with power.
 - Switches on the turbine desk click but do nothing ("not your desk, comrade").
+- Tasks from the player's job sheet (section 11).
 
 The one real choice, **AZ-5**:
 1. Lift the sealed cover (first E), with a warning tooltip.
@@ -118,7 +125,12 @@ only way out was earlier, when the operators followed the regulations and
 stopped instead of pulling rods to recover power.
 
 ## 7. Audio
-All generated with the Web Audio API where possible:
+A mix: Web Audio synthesis for continuous sounds (hum, buzz, ventilation,
+drones), recorded samples for short sounds (relays, phones, klaxons, printer,
+switches). Only CC0 or royalty-free sources, each listed in CREDITS.md. No
+Half-Life (Valve) assets. For the HL1 feel, samples are resampled to 22.05 kHz
+with light bit-crushing. Volume of alarms and room sound follows the tension
+level (section 12). Sounds:
 - Room tone: 50 Hz hum, fluorescent buzz, ventilation noise.
 - Relay clicks on events, the teletype/printer for SKALA, phone ring, buttons and switches.
 - Alarms: annunciator chime (warn), klaxon (alarm), continuous siren (boom).
@@ -134,12 +146,17 @@ All generated with the Web Audio API where possible:
 - Displays are canvas textures redrawn at ≤10 fps.
 - Target: 60 fps at 1280×720 on an Intel i3 with integrated graphics; pixel ratio capped at 1.
 - After AZ-5: screen shake from `P`, lights flicker when `P > 3200`.
+- Base lighting stays dim. At tension 2+, blinking annunciators cast red light
+  on the panels. No red emergency lighting before the explosion.
 
 ## 9. Milestones
-1. Room blockout, first-person controls, one desk with a live power meter and clock from `main`.
+1. Room blockout, first-person controls, one desk with a live power meter and clock from `main`. (done)
 2. Full playback: schedule, interpolation, all displays, annunciators, event log (Tab).
+   Plus a room detail pass: dimmer lighting, props (section 2).
+2b. Tasks (section 11) and tension levels (section 12).
 3. AZ-5 interaction and scenario switching; all three endings as text cards.
-4. Audio.
+4. Audio (section 7).
+4b. Figures (section 13).
 5. Intro (SKALA boot/login), finale effects, ending screens.
 6. Polish, test on the target laptop, publish to itch.io.
 
@@ -153,3 +170,58 @@ All generated with the Web Audio API where possible:
   melting 4.05 s after (01:23:44.05), with rods at 1.6 m.
 - The intro card says so in one line: "Based on a simplified physics model. The
   sequence of events is historical."
+
+## 11. Tasks
+The player has a job sheet (J opens it, a clipboard in the hand). Tasks fit a
+turbine-test engineer: nothing on the reactor desk.
+
+| Sim time | Task |
+|---|---|
+| 23:10 | Take the test program from the shift supervisor desk. |
+| ~4 times (e.g. 23:40, 00:20, 00:50, 01:15) | Write readings into the test log: go to the named instrument, read it, type the value. |
+| At phone events | Answer the phone, then relay the message on the intercom. |
+| 01:22:30 | Tear off the SKALA printout and bring it to the shift supervisor desk. |
+| 01:23:04 | Start the oscillograph on the turbine desk when the test begins. |
+
+Rules:
+- Tasks are optional. No fail state. Time never pauses for a task.
+- Tasks never change `timeline.json` or the outcome.
+- Typed readings are compared with the timeline value (±5 %) and marked
+  right or wrong; wrong values stay in the log. Missed tasks are marked missed.
+- The player's test log is shown before the ending text cards.
+- Reading times are design choices, tuned in playtests.
+
+## 12. Tension
+One value, 0–3, that drives annunciator blink rate, alarm and room volume
+(milestone 4), figure behaviour (section 13) and intercom pacing. Base level by
+sim time; the levels are a design choice that follows the historical sequence,
+not model output:
+
+| Sim time | Base | Historical basis |
+|---|---|---|
+| 23:10 – 00:28 | 0 calm | Routine power reduction |
+| 00:28 – 00:45 | 2 tense | Power collapse, argument over raising power again |
+| 00:45 – 01:22:30 | 1 uneasy | Low power, xenon pit, drum level and feedwater alarms |
+| 01:22:30 – 01:23:40 | 2 tense | ORM printout, the test starts |
+| 01:23:40 → | 3 panic | AZ-5, power excursion |
+
+- Events add spikes: `warn` +1 for 10 real s, `alarm` +1 for 20 real s.
+  Before AZ-5 the level is capped at 2; panic happens only after AZ-5.
+- Early AZ-5: level 3 for 10 s, then `safe` → 1, `damaged`/`explosion` → 3.
+- Sirens only from the explosion (`boom`). Before that, chimes and klaxons only.
+
+## 13. Characters
+- 4–6 procedural low-poly figures (boxes and cylinders, shared geometry),
+  HL1-scientist feel: white coats, dark trousers, ties, some glasses, white
+  caps. Inspired by HL1, not copied: no Valve models or textures, no copies
+  of specific HL characters.
+- Faces: 32×32 canvas textures generated from a seed (skin tone, hair,
+  eyebrows, moustache, glasses), NearestFilter. Seeded, so the same each run.
+- Names: the event log names real people (Akimov, Toptunov, Dyatlov). Figures
+  at their desks show only their role on hover (e.g. "СИУР / reactor
+  operator"). Random names (seeded, from common Russian and Ukrainian names)
+  go only on extra fictional staff.
+- Behaviour by tension: 0 seated or standing, small idle moves; 1 more
+  looking at panels; 2 walking between desks, leaning over the SIUR desk;
+  3 fast moves and arms raised. Keep moves small so they don't look comic.
+- No speech animation; voices come through the intercom style text.
