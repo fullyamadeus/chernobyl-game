@@ -20,6 +20,8 @@ import { makeSkala } from './skala.js';
 import { makeAnnunciators } from './annunciators.js';
 import { makeEventLog } from './eventlog.js';
 import { makeInteract } from './interact.js';
+import { makeTension } from './tension.js';
+import { makePaperwork } from './paperwork.js';
 
 const params = new URLSearchParams(location.search);
 const overlay = document.getElementById('overlay');
@@ -42,14 +44,14 @@ addEventListener('resize', () => {
 
 const colliders = buildRoom(scene);
 const { meter, readout, chart } = buildSiurDesk(scene, colliders);
-buildProps(scene, colliders);
+const props = buildProps(scene, colliders);
 const clock = makeClock();
 const cp = onArc(-1, 0.27);
 clock.mesh.position.set(cp.x, 3.4, cp.z);
 clock.mesh.rotation.y = cp.rotY;
 scene.add(clock.mesh);
 const controls = makeControls(camera, renderer.domElement, colliders);
-const interact = makeInteract(camera, document.getElementById('hint'));
+const interact = makeInteract(camera, scene, document.getElementById('hint'));
 
 const rods = makeRodPanel();
 scene.add(mountAt(rods.mesh, DESKS.siur - 2.3, 0.26, 0, 1.75, 0));
@@ -63,7 +65,12 @@ const lampBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10),
   new THREE.MeshLambertMaterial({ color: 0xe8e4d0 }));
 lampBtn.geometry.rotateX(Math.PI / 2);
 scene.add(mountAt(lampBtn, DESKS.sib, 2.2, 0.75, 1.05, -0.235));
-interact.register(lampBtn, 'ОПРОБОВАНИЕ ЛАМП / Lamp test', () => annunciators.lampTest());
+interact.register(lampBtn, { ru: 'Опробование ламп', en: 'Lamp test' }, () => annunciators.lampTest());
+
+// Red light from the annunciators at tension 2+ (always in the scene, so no shader recompiles).
+const redLight = new THREE.PointLight(0xff2010, 0, 10, 1.5);
+redLight.position.set(-3, 2.9, -3.6);
+scene.add(redLight);
 
 const data = await loadTimeline().catch((e) => {
   overlayText.textContent = `Could not load data/timeline.json\n${e.message}`;
@@ -84,18 +91,26 @@ const events = makeEvents(data.events);
 const log = makeEventLog(document.getElementById('log'), clockStart);
 events.on((e) => log.add(e));
 events.on((e, info) => annunciators.onEvent(e, info));
+const tension = makeTension(data.meta.times);
+events.on((e, info) => tension.onEvent(e, info));
+const paperwork = makePaperwork({
+  scene, interact, props, skalaScreen: skala.mesh, times: data.meta.times, sample, clockStart,
+  getT: () => playback.time,
+});
 let jumped = false;
 if (params.has('t')) { playback.seek(parseFloat(params.get('t')) || 0); jumped = true; }
 if (params.has('debug')) {
   makeDebugKeys(playback, () => { jumped = true; });
-  window.dbg = { scene, renderer, camera, playback };   // for automated checks
+  window.dbg = { scene, renderer, camera, playback, paperwork };   // for automated checks
 }
 
-const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD move · Shift walk faster · Mouse look · Esc pause';
+const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD move · Shift walk faster · Mouse look · Esc pause\n' +
+  'E use · J job sheet · Tab event log · L RU/EN';
 overlayText.textContent = START_TEXT;
 overlay.addEventListener('click', () => controls.plc.lock());
 controls.plc.addEventListener('lock', () => overlay.classList.add('hidden'));
 controls.plc.addEventListener('unlock', () => {
+  paperwork.journal.close();
   overlayText.textContent = 'Paused\n\nClick to resume';
   overlay.classList.remove('hidden');
 });
@@ -109,10 +124,12 @@ function updateDisplays(now) {
   const state = { t, seconds: clockStart + t };
   for (const f of FIELDS) state[f] = sample(f, t);
   for (const d of displays) d.update(state);
-  annunciators.update(now / 1000);
+  const level = tension.level(t, state.depth, now / 1000);
+  const red = annunciators.update(now / 1000, level);
+  redLight.intensity = level >= 2 ? Math.min(red, 3) * 1.5 : 0;
   if (params.has('debug')) {
     debugEl.textContent = `t=${t.toFixed(2)}  ${clockString(clockStart + t)}  ` +
-      `${playback.segment.label}  x${playback.speed}  P=${state.P.toFixed(1)}  ` +
+      `${playback.segment.label}  x${playback.speed}  P=${state.P.toFixed(1)}  tension=${level}  ` +
       `calls=${renderer.info.render.calls} tris=${renderer.info.render.triangles}` +
       (playback.finished ? '  END' : '');
   }
@@ -130,6 +147,7 @@ renderer.setAnimationLoop((now) => {
   events.update(playback.time, jumped);
   jumped = false;
   interact.update(controls.plc.isLocked);
+  paperwork.update(playback.time, now / 1000, dt);
   sinceDisplay += dt;
   if (sinceDisplay >= DISPLAY_DT) { sinceDisplay = 0; updateDisplays(now); }
   renderer.render(scene, camera);

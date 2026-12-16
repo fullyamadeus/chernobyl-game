@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 import { ROOM, ARC } from './layout.js';
+import { ui } from './ui.js';
 
 const SPEED = 2.2, RUN = 1.8, RADIUS = 0.3, EYE = 1.65;
 
@@ -11,6 +12,8 @@ export function makeControls(camera, dom, colliders) {
   addEventListener('keydown', (e) => keys.add(e.code));
   addEventListener('keyup', (e) => keys.delete(e.code));
   addEventListener('blur', () => keys.clear());
+  // While a document or the diary is open: no walking, no mouse look.
+  ui.onChange((mode) => { keys.clear(); plc.enabled = mode === null; });
   camera.position.set(-4, EYE, 3);
   camera.lookAt(-6.5, 1.2, -2);
 
@@ -45,7 +48,7 @@ export function makeControls(camera, dom, colliders) {
   return {
     plc,
     update(dt) {
-      if (!plc.isLocked) return;
+      if (!plc.isLocked || !ui.free) return;
       const f = (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0);
       const s = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
       if (!f && !s) return;

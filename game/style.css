@@ -28,3 +28,62 @@ canvas { display: block; }
 #log .log-warn { color: #e8c050; }
 #log .log-alarm { color: #ff6a50; }
 #log .log-boom { color: #ff3020; font-weight: bold; }
+#subtitle {
+  position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); max-width: 70%;
+  text-align: center; font: 15px monospace; color: #f0f0e0; text-shadow: 0 0 4px #000, 0 0 2px #000;
+  pointer-events: none;
+}
+#subtitle .sub-en { font-size: 12px; color: #b8bcb0; }
+#subtitle.hidden, #doc.hidden, #jobsheet.hidden, #journal.hidden { display: none; }
+
+/* Documents: a typed sheet in the centre, the room visible around it. */
+#doc { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+#doc .paper {
+  width: min(560px, 80vw); max-height: 82vh; overflow: hidden; position: relative;
+  background: #e6e0c8; color: #26241e; padding: 28px 34px 40px;
+  font: 14px/1.45 "Courier New", Courier, monospace; box-shadow: 0 6px 30px rgba(0,0,0,.7);
+  background-image: repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 1px, transparent 1px 3px);
+}
+#doc .org { font-size: 11px; text-align: center; letter-spacing: 1px; border-bottom: 1px solid #555; padding-bottom: 6px; }
+#doc .title { font-weight: bold; text-align: center; margin-top: 14px; letter-spacing: 2px; }
+#doc .meta { text-align: center; font-size: 12px; margin-bottom: 14px; }
+#doc .body p { margin: 0 0 6px; }
+#doc .body s { text-decoration-thickness: 2px; color: #4a463c; }
+#doc .body .hand { font: italic 15px "Comic Sans MS", cursive; color: #1d2f7a; transform: rotate(-1.5deg); }
+#doc .sign { margin-top: 18px; font-size: 12px; }
+#doc .stamp {
+  position: absolute; right: 36px; bottom: 34px; transform: rotate(-12deg);
+  border: 3px double #7a2a8a; color: #7a2a8a; padding: 4px 10px; font-weight: bold; opacity: .75;
+}
+#doc .keys { position: absolute; left: 34px; bottom: 10px; font-size: 11px; color: #77705c; }
+#doc.printout .paper { background: #f0eee6; font-size: 15px; }
+
+/* Job sheet: clipboard on the right. */
+#jobsheet {
+  position: fixed; right: 24px; top: 12%; width: 380px; padding: 14px 16px;
+  background: #ddd6bc; color: #26241e; border-top: 18px solid #6b4a2e;
+  font: 12px/1.35 "Courier New", Courier, monospace; box-shadow: 0 4px 20px rgba(0,0,0,.6);
+  pointer-events: none;
+}
+#jobsheet .sheet-title { font-weight: bold; margin-bottom: 8px; }
+#jobsheet .task { display: flex; gap: 6px; margin-bottom: 5px; }
+#jobsheet .task small { color: #66604c; }
+#jobsheet .mark { width: 10px; font-weight: bold; }
+#jobsheet .time { width: 40px; }
+#jobsheet .active { color: #000; font-weight: bold; }
+#jobsheet .done .mark { color: #2a6a2a; }
+#jobsheet .wrong .mark, #jobsheet .missed { color: #8a2a1a; }
+#jobsheet .upcoming { opacity: .6; }
+#jobsheet .entry { border-top: 1px dashed #66604c; padding-top: 6px; margin-top: 6px; }
+#jobsheet .keys { margin-top: 8px; font-size: 11px; color: #77705c; }
+
+/* Diary: pixel canvas scaled up without smoothing. */
+#journal {
+  position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .45); pointer-events: none;
+}
+#journal canvas {
+  width: min(86vw, 152vh); image-rendering: pixelated; border: 6px solid #b4b0a0;
+  box-shadow: 0 0 40px rgba(60, 240, 120, .15);
+}
+#journal .journal-input { position: absolute; left: -9999px; width: 10px; height: 10px; opacity: 0; }

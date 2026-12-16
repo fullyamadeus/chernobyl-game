@@ -1,7 +1,9 @@
 // Room props: mugs, logbooks, test program, clipboards, phones, chairs, cable trays,
 // panel number plates, floor scuffs and the corridor door. All static props merge into
 // one mesh (one draw call); scuffs are a second, transparent mesh; the door is a third
-// so it can rattle later (call door.updateMatrix() after moving it).
+// so it can rattle later (call door.updateMatrix() after moving it). The test program,
+// the SKALA printout and the phone lamp are separate meshes so tasks can hide/show them.
+// `spots` are boxes ({ matrix, size }) where E can be used; see hotspots.js.
 import * as THREE from 'three';
 import { ROOM, onArc, DESKS } from './layout.js';
 import { makeBatch, m4, sub } from './batch.js';
@@ -113,34 +115,61 @@ function scuffs(batch, mat) {
   }
 }
 
+// SKALA printer on a pedestal next to the side table; paper comes out on top, facing -x.
+function printer(k, f) {
+  k.box(f, [0.55, 0.7, 0.6], 0x96988f, [0, 0, 0]);
+  k.box(f, [0.45, 0.22, 0.5], 0xb4b0a0, [0, 0.7, 0]);
+  k.box(f, [0.12, 0.05, 0.42], 0x2a2a26, [0.1, 0.92, 0]);                     // paper slot
+  k.box(f, [0.02, 0.06, 0.3], 0x2a2a26, [-0.23, 0.78, 0]);                    // control strip
+}
+
 export function buildProps(scene, colliders) {
   const atlas = makePropAtlas();
   const mat = new THREE.MeshLambertMaterial({ map: atlas.texture, vertexColors: true });
   const batch = makeBatch(), k = makeKit(batch, mat, atlas);
+  const spots = {};
+  // Box of size [w, h, d] standing at `at` (base, like the kit) in frame f.
+  const spot = (id, f, [x, y, z, ry = 0], [w, h, d]) => {
+    spots[id] = { matrix: sub(f, x, y + h / 2, z, ry), size: [w, h, d] };
+  };
 
   // SIUR desk: writing ledge top at y 0.84, z 0.21..0.45.
   const siur = arcFrame(DESKS.siur, 2.2);
   openLogbook(k, siur, [0.5, 0.84, 0.33, 0.04]);
+  spot('log-siur', siur, [0.5, 0.84, 0.33, 0.04], [0.43, 0.03, 0.3]);
   mug(k, siur, -1.45, 0.84, 0.36);
   // SIB and SIT desks: top at y 0.8, free from z -0.25 to 0.45.
   const sib = arcFrame(DESKS.sib, 2.2), sit = arcFrame(DESKS.sit, 2.2);
   openLogbook(k, sib, [-0.6, 0.8, 0.15, -0.1]);
+  spot('log-sib', sib, [-0.6, 0.8, 0.15, -0.1], [0.43, 0.03, 0.3]);
   mug(k, sib, 0.9, 0.8, 0.22, 0x7a3424);
   phone(k, sib, [1.35, 0.8, -0.1, -0.3], 0xb8b0a0);
   clipboard(k, sit, [0.3, 0.8, 0.15, 0.2]);
+  spot('clip-sit', sit, [0.3, 0.8, 0.15, 0.2], [0.23, 0.03, 0.32]);
   closedLogbook(k, sit, [-1.2, 0.8, 0.05, 0.1]);
+  spot('book-sit', sit, [-1.2, 0.8, 0.05, 0.1], [0.21, 0.04, 0.29]);
   mug(k, sit, -0.7, 0.8, 0.28, 0x3a5a7a);
   phone(k, sit, [1.35, 0.8, -0.1, -0.25], 0x262624);
   // Shift supervisor desk: top at y 0.75; the supervisor sits on the +z side.
   const sup = m4(1.5, 0, 2.2);
-  testProgram(k, sup, [0, 0.75, 0.2, 0.08]);
+  spot('program', sup, [0, 0.75, 0.2, 0.08], [0.21, 0.03, 0.3]);
   k.box(sup, [0.21, 0.002, 0.297], PAPER, [0.32, 0.75, 0.05, -0.35], { faces: { 2: 'program' } });
   phone(k, sup, [-0.95, 0.75, -0.3, 0.2], 0x8a1f18);
+  spot('phone', sup, [-0.95, 0.75, -0.3, 0.2], [0.22, 0.13, 0.24]);
   phone(k, sup, [-0.62, 0.75, -0.36, 0.08], 0x262624);
   closedLogbook(k, sup, [0.85, 0.75, -0.25, 0.05]);
+  spot('book-sup', sup, [0.85, 0.75, -0.25, 0.05], [0.22, 0.035, 0.3]);
   closedLogbook(k, sup, [0.86, 0.785, -0.24, -0.08], 0x3c4a32);
+  spot('book-sup-green', sup, [0.86, 0.785, -0.24, -0.08], [0.22, 0.04, 0.3]);
   clipboard(k, sup, [0.62, 0.75, 0.28, -0.2]);
+  spot('clip-sup', sup, [0.62, 0.75, 0.28, -0.2], [0.23, 0.03, 0.32]);
   mug(k, sup, -0.45, 0.75, 0.3);
+  // Intercom unit: grey box with a dark grille and a talk key.
+  k.box(sup, [0.22, 0.09, 0.14], 0x8c8a80, [-0.3, 0.75, -0.38]);
+  k.box(sup, [0.12, 0.05, 0.004], 0x1e1e1c, [-0.33, 0.77, -0.309]);
+  k.box(sup, [0.03, 0.02, 0.03], 0xc02010, [-0.235, 0.84, -0.36]);
+  spot('intercom', sup, [-0.3, 0.75, -0.38], [0.24, 0.12, 0.16]);
+  spot('deliver', sup, [0, 0.75, 0], [2.4, 0.12, 1.1]);
   // Small steel table at the end of the SKALA cabinets.
   const skala = m4(11.95, 0, 2.65);
   k.box(skala, [0.7, 0.03, 1.0], 0x96988f, [0, 0.72, 0]);
@@ -149,7 +178,12 @@ export function buildProps(scene, colliders) {
   }
   mug(k, skala, -0.1, 0.75, 0.3, 0xe6e2d6);
   clipboard(k, skala, [-0.1, 0.75, -0.38, Math.PI / 2 + 0.1]);
+  spot('clip-skala', skala, [-0.1, 0.75, -0.38, Math.PI / 2 + 0.1], [0.23, 0.03, 0.32]);
   colliders.push({ x: 11.95, z: 2.65, rot: 0, hw: 0.35, hd: 0.5 });
+  const prn = m4(12.1, 0, 3.75);
+  printer(k, prn);
+  spot('printer', prn, [0, 0.7, 0], [0.5, 0.3, 0.55]);
+  colliders.push({ x: 12.1, z: 3.75, rot: 0, hw: 0.28, hd: 0.3 });
 
   // Chairs (small colliders so the player bumps into them).
   const chairs = [
@@ -181,5 +215,16 @@ export function buildProps(scene, colliders) {
 
   door(k);
   const [doorMesh] = batch.build(scene);
-  return { door: doorMesh };
+  testProgram(k, sup, [0, 0.75, 0.2, 0.08]);
+  const [program] = batch.build(scene);
+  k.box(prn, [0.3, 0.003, 0.21], PAPER, [-0.05, 0.925, 0, Math.PI / 2], { faces: { 2: 'form' } });
+  const [printout] = batch.build(scene);
+  printout.visible = false;
+
+  // Call lamp on the red phone: lit while it rings.
+  const phoneLamp = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.015, 0.03),
+    new THREE.MeshBasicMaterial({ color: 0x3a1010 }));
+  phoneLamp.applyMatrix4(sub(sup, -0.95, 0.75, -0.3, 0.2).multiply(m4(0.07, 0.082, 0.08)));
+  scene.add(phoneLamp);
+  return { door: doorMesh, spots, program, printout, phoneLamp };
 }

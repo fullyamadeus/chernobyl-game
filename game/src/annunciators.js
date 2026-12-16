@@ -2,6 +2,7 @@
 // one merged mesh. Each warn/alarm/boom event lights its own tile, which blinks
 // (warn 1 Hz, alarm 3 Hz, boom 6 Hz) for BLINK s of real time, then stays lit.
 // Boom tiles never stop blinking. Skipped events light steady. lampTest(): all on for 2 s.
+// Blink rate scales with tension; update() returns how many red tiles are lit right now.
 import * as THREE from 'three';
 import { onArc } from './layout.js';
 import { makeBatch, m4 } from './batch.js';
@@ -35,14 +36,18 @@ export function makeAnnunciators(scene) {
   batch.build(scene);
 
   const lit = [];   // { tile, level, since (real s), steady }
-  let count = 0, now = 0, testUntil = -1;
+  let count = 0, now = 0, testUntil = -1, rate = 1;
 
   function draw() {
     ctx.fillStyle = '#20241f'; ctx.fillRect(0, 0, c.width, c.height);
     const on = new Map();
+    let red = 0;
     for (const l of lit) {
       const blinking = !l.steady && (l.level === 'boom' || now - l.since < BLINK);
-      if (!blinking || Math.floor((now - l.since) * HZ[l.level] * 2) % 2 === 0) on.set(l.tile, COLOR[l.level]);
+      if (!blinking || Math.floor((now - l.since) * HZ[l.level] * rate * 2) % 2 === 0) {
+        on.set(l.tile, COLOR[l.level]);
+        if (blinking && l.level !== 'warn') red++;
+      }
     }
     const test = now < testUntil;
     for (let t = 0; t < TILES; t++) {
@@ -53,6 +58,7 @@ export function makeAnnunciators(scene) {
       ctx.fillRect(x + 2, y + 3, TPX - 4, 1);                      // engraved legend line
     }
     tex.needsUpdate = true;
+    return red;
   }
   draw();
 
@@ -62,6 +68,6 @@ export function makeAnnunciators(scene) {
       lit.push({ tile: slot(count++), level: e.level, since: now, steady: skipped });
     },
     lampTest() { testUntil = now + 2; },
-    update(realNow) { now = realNow; draw(); },
+    update(realNow, tension = 0) { now = realNow; rate = 1 + 0.3 * tension; return draw(); },
   };
 }
