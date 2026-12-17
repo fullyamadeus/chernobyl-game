@@ -26,6 +26,8 @@ import { makePaperwork } from './paperwork.js';
 import { makeScenarios } from './story/scenarios.js';
 import { makeStory } from './story/story.js';
 import { ui } from './ui.js';
+import { makeAudio } from './audio/audio.js';
+import { cues } from './cues.js';
 
 const params = new URLSearchParams(location.search);
 const overlay = document.getElementById('overlay');
@@ -69,7 +71,10 @@ const lampBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 10),
   new THREE.MeshLambertMaterial({ color: 0xe8e4d0 }));
 lampBtn.geometry.rotateX(Math.PI / 2);
 scene.add(mountAt(lampBtn, DESKS.sib, 2.2, 0.75, 1.05, -0.235));
-interact.register(lampBtn, { ru: 'Опробование ламп', en: 'Lamp test' }, () => annunciators.lampTest());
+interact.register(lampBtn, { ru: 'Опробование ламп', en: 'Lamp test' }, () => {
+  cues.emit('button', lampBtn);
+  annunciators.lampTest();
+});
 
 // Red light from the annunciators at tension 2+ (always in the scene, so no shader recompiles).
 const redLight = new THREE.PointLight(0xff2010, 0, 10, 1.5);
@@ -105,6 +110,7 @@ const paperwork = makePaperwork({
 });
 const story = makeStory({ scene, interact, props, az5Meshes: az5, data, scenarios, playback,
   events, tension, paperwork });
+const audio = makeAudio({ camera, plc: controls.plc, events, data, scenarios, props, tasks: paperwork.tasks });
 let jumped = false;
 if (params.has('t')) { playback.seek(parseFloat(params.get('t')) || 0); jumped = true; }
 if (params.get('debug') === 'seq') {
@@ -114,13 +120,13 @@ if (params.get('debug') === 'seq') {
 }
 if (params.has('debug')) {
   makeDebugKeys(playback, () => { jumped = true; });
-  window.dbg = { scene, renderer, camera, playback, paperwork, story, controls, sample, az5 };   // for automated checks
+  window.dbg = { scene, renderer, camera, playback, paperwork, story, controls, sample, az5, audio };   // for automated checks
 }
 
 const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD move · Shift walk faster · Mouse look · Esc pause\n' +
   'E use · J job sheet · Tab event log · L RU/EN';
 overlayText.textContent = START_TEXT;
-overlay.addEventListener('click', () => controls.plc.lock());
+overlay.addEventListener('click', () => { audio.start(); controls.plc.lock(); });
 controls.plc.addEventListener('lock', () => overlay.classList.add('hidden'));
 controls.plc.addEventListener('unlock', () => {
   if (ui.mode === 'ending') return;
@@ -141,6 +147,7 @@ function updateDisplays(now) {
   const level = tension.level(t, state.depth, now / 1000);
   const red = annunciators.update(now / 1000, level);
   redLight.intensity = level >= 2 ? Math.min(red, 3) * 1.5 : 0;
+  audio.update(state, level);
   if (params.has('debug')) {
     debugEl.textContent = `t=${t.toFixed(2)}  ${clockString(clockStart + t)}  ` +
       `${playback.segment.label}  x${playback.speed}  P=${state.P.toFixed(1)}  tension=${level}  ` +
@@ -162,6 +169,7 @@ renderer.setAnimationLoop((now) => {
   events.update(playback.time, jumped);
   jumped = false;
   interact.update(controls.plc.isLocked);
+  audio.frame(playback.time);
   paperwork.update(playback.time, now / 1000, dt);
   story.update(playback.time, playReal, playback.finished);
   sinceDisplay += dt;

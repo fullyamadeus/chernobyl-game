@@ -5,6 +5,7 @@
 // Typing goes through a hidden textarea, so any keyboard layout, dead keys and IMEs work.
 import { ui } from './ui.js';
 import { makeJournalStore } from './journalstore.js';
+import { cues } from './cues.js';
 
 const W = 400, H = 225, SIDE = 108, LH = 12, PAD = 6;
 const BG = '#04120a', FG = '#6cf08a', DIM = '#2f7a44';
@@ -115,10 +116,12 @@ export function makeJournal(el, getClock) {
       input.value = ''; input.readOnly = false;
       ui.set('journal');
       el.classList.remove('hidden');
+      cues.emit('diary.open');
       setTimeout(() => input.focus());   // after the E that opened it has been delivered
       draw();
     },
     close() {
+      if (ui.mode === 'journal') cues.emit('diary.close');
       el.classList.add('hidden');
       input.blur();
       if (ui.mode === 'journal') ui.set(null);

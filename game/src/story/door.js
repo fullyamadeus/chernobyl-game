@@ -3,6 +3,7 @@
 // The corridor light is in the scene from the start at intensity 0 (no shader recompiles).
 import * as THREE from 'three';
 import { DOOR } from '../props.js';
+import { cues } from '../cues.js';
 
 const SWING = 1.8, ANGLE = -1.7;
 
@@ -44,7 +45,11 @@ export function makeDoorSwing(scene, leaf) {
   let openedAt = null;
 
   return {
-    open(realNow) { if (openedAt === null) { openedAt = realNow; corridor.visible = true; } },
+    open(realNow) {
+      if (openedAt !== null) return;
+      openedAt = realNow; corridor.visible = true;
+      cues.emit('door.open', { x: DOOR.x, y: 1.1, z: DOOR.z - 0.3 });
+    },
     update(realNow) {
       if (openedAt === null) return;
       const f = Math.min(1, (realNow - openedAt) / SWING), e = 1 - (1 - f) ** 3;

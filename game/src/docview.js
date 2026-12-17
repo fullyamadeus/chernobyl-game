@@ -5,6 +5,7 @@
 // onShow(fn): fn(doc) runs whenever a page is shown (hidden sequence, step S1).
 import { ui } from './ui.js';
 import { lang } from './lang.js';
+import { cues } from './cues.js';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -49,8 +50,10 @@ export function makeDocView(el, interact) {
     for (const f of shown) f(d);
   }
 
-  function close() { doc = null; el.classList.add('hidden'); ui.set(null); }
-  interact.setDocClose(() => (doc && doc.next ? show(doc.next) : close()));
+  function close() { doc = null; el.classList.add('hidden'); ui.set(null); cues.emit('doc.close'); }
+  interact.setDocClose(() => {
+    if (doc && doc.next) { cues.emit('doc.page'); show(doc.next); } else close();
+  });
 
   addEventListener('keydown', (e) => {
     if (ui.mode !== 'doc' || !doc || !doc.entry) return;
@@ -65,7 +68,7 @@ export function makeDocView(el, interact) {
   ui.onChange((mode) => { if (mode !== 'doc' && doc) { doc = null; el.classList.add('hidden'); } });
 
   return {
-    open(d) { ui.set('doc'); el.classList.remove('hidden'); show(d); },
+    open(d) { ui.set('doc'); el.classList.remove('hidden'); cues.emit('doc.open'); show(d); },
     close,
     onShow(fn) { shown.push(fn); },
   };

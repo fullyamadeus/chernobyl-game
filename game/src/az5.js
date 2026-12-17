@@ -3,6 +3,7 @@
 // second E presses (onPress). The cover drops back when canUnlock() turns false.
 // historical(): Akimov's press at 01:23:40, if the player never pressed.
 import * as THREE from 'three';
+import { cues } from './cues.js';
 
 const NOT_YOURS = { ru: 'Не ваш пульт, товарищ.', en: 'Not your desk, comrade.' };
 const WARNING = { ru: 'АЗ-5: аварийная защита. Нажатие заглушит реактор.',
@@ -53,6 +54,8 @@ export function makeAz5({ interact, hud, meshes, canUnlock, onPress }) {
     if (state === 'pressed') return;
     if (!unlocked()) { hud.say(NOT_YOURS, 3); return; }
     if (state !== 'open') {
+      cues.emit(state === 'sealed' ? 'az5.seal' : 'az5.cover', cover);
+      if (state === 'sealed') setTimeout(() => cues.emit('az5.cover', cover), 180);
       seal.visible = false;
       state = 'open';
       setCover(true);
@@ -60,6 +63,7 @@ export function makeAz5({ interact, hud, meshes, canUnlock, onPress }) {
       return;
     }
     press();
+    cues.emit('az5.press', button);
     setCover(true);
     onPress();
   }

@@ -10,6 +10,7 @@ import { clockString } from './clock.js';
 import { mountAt } from './display.js';
 import { DESKS } from './layout.js';
 import { parseReading, readingOk } from './reading.js';
+import { cues } from './cues.js';
 
 export function makeTasks({ times, sample, clockStart, scene, interact, hud, docs, props }) {
   const tasks = taskDefs(times).map((d) => ({ ...d, status: 'upcoming', stage: null }));
@@ -32,13 +33,15 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
   const ringing = () => tasks.find((x) => x.kind === 'phone' && isActive(x) && x.stage === 'ringing');
   const relaying = () => tasks.find((x) => x.kind === 'phone' && isActive(x) && x.stage === 'relay');
   interact.addSpot(props.spots.phone, { ru: 'Телефон', en: 'Phone' }, () => {
+    cues.emit('phone.pickup', props.phoneLamp);
     if (hooks.phone && hooks.phone()) return;
     const call = ringing();
     if (!call) return say('Гудок.', 'Dial tone.', 2);
     call.stage = 'relay';
     hud.say(call.call, 8);
   });
-  interact.addSpot(props.spots.intercom, { ru: 'Интерком', en: 'Intercom' }, () => {
+  const intercom = interact.addSpot(props.spots.intercom, { ru: 'Интерком', en: 'Intercom' }, () => {
+    cues.emit('button', intercom);
     const call = relaying();
     if (!call) return say('Интерком: в эфире тихо.', 'Intercom: nothing on the line.', 2);
     hud.say(call.relay, 6);
@@ -65,6 +68,7 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
   btn.geometry.rotateX(Math.PI / 2);
   scene.add(mountAt(btn, DESKS.sit, 2.2, 1.1, 1.05, -0.235));
   interact.register(btn, { ru: 'Пуск осциллографа', en: 'Oscillograph start' }, () => {
+    cues.emit('button', btn);
     if (isActive(byId.oscillo)) {
       finish(byId.oscillo);
       say('Осциллограф включён.', 'Oscillograph running.', 3);
@@ -87,6 +91,7 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
     tasks,
     testLog,
     hooks,
+    get phoneRinging() { return !!(ringing() || (hooks.ringing && hooks.ringing())); },
     get carrying() { return carrying; },
     activeReading: () => tasks.find((x) => x.kind === 'reading' && isActive(x)),
     submitReading,

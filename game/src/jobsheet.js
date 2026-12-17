@@ -3,6 +3,7 @@
 // still works (WASD are not number keys).
 import { ui } from './ui.js';
 import { clockString } from './clock.js';
+import { cues } from './cues.js';
 
 const MARK = { upcoming: ' ', active: '▸', done: '✓', wrong: '✗', missed: '—' };
 
@@ -11,7 +12,11 @@ export function makeJobSheet(el, tasks, clockStart) {
 
   addEventListener('keydown', (e) => {
     if (!ui.free) return;
-    if (e.code === 'KeyJ') { open = !open; el.classList.toggle('hidden', !open); render(); return; }
+    if (e.code === 'KeyJ') {
+      open = !open; el.classList.toggle('hidden', !open); render();
+      cues.emit(open ? 'sheet.open' : 'sheet.close');
+      return;
+    }
     if (!open || !tasks.activeReading()) return;
     if (/^[0-9]$/.test(e.key) || ((e.key === '.' || e.key === ',') && !input.includes('.'))) {
       input = (input + (e.key === ',' ? '.' : e.key)).slice(0, 10);
