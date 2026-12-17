@@ -58,5 +58,4 @@
   meta.times.explosion2 is used if the sim export adds it.
 - Music files (game/audio/music/, ~30 MB, copyrighted) are committed to git, but DESIGN §7 says
   they are in .gitignore and .gitignore does not list them. Decide: untrack + ignore, or update DESIGN.
-- Radio and ending-song levels untuned on real speakers (only checked on headphones/headless).
 - The saved-ending corridor is a painted plane; the back wall has no real opening (needed for §15).

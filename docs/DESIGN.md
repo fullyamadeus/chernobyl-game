@@ -329,7 +329,7 @@ turbine-test engineer: nothing on the reactor desk.
 | 01:23:04 | Start the oscillograph on the turbine desk when the test begins. |
 
 Special subtask — diary:
-- On the table with the computer right by the door, pressing E on the computer
+- On the table with the computer, pressing E on the computer
   opens a diary. The player can start a new entry or read earlier ones.
   Entries are stored so they are kept when the game restarts.
 - The diary UI is a very simple text editor: typing, backspace and new line
