@@ -48,11 +48,7 @@
 - Safe early-AZ-5 scenarios still log a boom-level "PROMPT CRITICAL" event (e.g. press at 00:32), so
   annunciators blink at boom rate in the saved ending. Comes from the sim; decide whether to retune.
 - Untuned: S3 accepts P within ±5 % over the last 90 sim s; DECISION_RATE 4; ¼× then 1× after an
-  early press. Milestone 3 not yet tested on a real GPU / the i3 laptop.
+  early press.
 - Second thump uses a fixed 3 s (SECOND_THUMP_S): the timeline has no second-explosion event.
   meta.times.explosion2 is used if the sim export adds it.
-- Audio frame-time impact not measured on real hardware; main-thread cost ~0.1 ms/frame (headless).
-  Mix levels set by ear once; tune on the i3 laptop speakers.
-- Music .mp3 files are tracked in git (commit a3995cd) though DESIGN §7 says gitignored; copyrighted,
-  remove from history before any public release.
 - The saved-ending corridor is a painted plane; the back wall has no real opening (needed for §15).
