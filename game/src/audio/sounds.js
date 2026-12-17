@@ -17,6 +17,8 @@ export const SOUNDS = {
   // Buttons and switches: metal click plus a relay behind the panel.
   'button': { samples: ['foley/metalClick'], synth: 'relay', gain: 1.4 },
   'line.key': { samples: ['foley/metalClick'], synth: 'relay', gain: 1.4, rate: 1.15 },
+  'radio.power': { samples: ['foley/metalClick'], gain: 1.2, rate: 0.8 },
+  'radio.next': { samples: ['foley/metalClick'], gain: 1.2, rate: 1.3 },
   'phone.pickup': { samples: ['foley/metalLatch'], gain: 0.7, rate: 1.1 },
   'az5.seal': { samples: ['foley/metalLatch'], gain: 0.8, rate: 1.25 },
   'az5.cover': { samples: ['foley/metalLatch'], gain: 0.8, rate: 0.85 },

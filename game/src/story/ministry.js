@@ -12,7 +12,7 @@ const REPORT = {
 export function makeMinistryLine({ interact, hud, spot, onPress }) {
   const key = interact.addSpot(spot, { ru: 'Линия «ДЕЖ. МИНЭНЕРГО»', en: 'Line key: Ministry duty officer' }, () => {
     cues.emit('line.key', key);
-    if (onPress()) hud.say(REPORT, 9);
+    if (onPress()) { hud.say(REPORT, 9); cues.emit('line', null, { seconds: 9 }); }
     else hud.say(NO_ANSWER, 2);
   });
 }

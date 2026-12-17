@@ -4,6 +4,7 @@
 // DECISION_RATE sim s per real s, tension base 2. close() ends it (AZ-5 pressed or the last
 // safe scenario time passed) and returns playback to the schedule.
 import { lang } from '../lang.js';
+import { cues } from '../cues.js';
 
 export const DECISION_RATE = 4;          // tuned in playtests
 const RING_DELAY = 10, ANSWER_WINDOW = 20;
@@ -32,6 +33,7 @@ export function makeDecision({ playback, tension, hud }) {
     const how = via === 'phone' ? { ru: 'Телефон', en: 'Phone' } : { ru: 'Интерком', en: 'Intercom' };
     hud.say({ ru: `${lang.pick(how)}, ${lang.pick(l.who)}: ${lang.pick(l)}`, en: '' }, l.seconds);
     lineAt = now + l.seconds;
+    cues.emit('line', null, { seconds: l.seconds });
   }
 
   function talk(how) { via = how; state = 'talking'; line = 0; say(0); }

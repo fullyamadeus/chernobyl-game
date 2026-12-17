@@ -122,6 +122,21 @@ function scuffs(batch, mat) {
   }
 }
 
+// Small 1980s desk radio, no brand: wooden case, speaker grille, tuning dial window (a separate
+// mesh, lit when on), power knob, one push button, carry handle. Front faces local +z.
+const RADIO = { w: 0.3, h: 0.16, d: 0.12 };
+function radio(k, f) {
+  k.box(f, [RADIO.w, RADIO.h, RADIO.d], 0x4a3626, [0, 0, 0]);
+  k.box(f, [0.13, 0.11, 0.004], 0x1c1a16, [-0.07, 0.025, 0.06]);                  // grille
+  for (let i = 0; i < 6; i++) k.box(f, [0.12, 0.004, 0.002], 0x3a362e, [-0.07, 0.035 + i * 0.016, 0.0625]);
+  k.box(f, [0.13, 0.05, 0.004], 0x2a2620, [0.075, 0.085, 0.06]);                   // dial bezel
+  k.cyl(f, 0.017, 0.02, 10, 0x22201c, [0.045, 0.045, 0.06, 0, Math.PI / 2]);       // power knob
+  k.box(f, [0.03, 0.02, 0.012], 0xd8d0b8, [0.11, 0.035, 0.06]);                    // next button
+  k.box(f, [0.02, 0.03, 0.02], 0x22201c, [-0.11, RADIO.h, 0]);                     // handle posts
+  k.box(f, [0.02, 0.03, 0.02], 0x22201c, [0.11, RADIO.h, 0]);
+  k.box(f, [0.24, 0.012, 0.02], 0x22201c, [0, RADIO.h + 0.03, 0]);
+}
+
 // SKALA printer on a pedestal next to the side table; paper comes out on top, facing -x.
 function printer(k, f) {
   k.box(f, [0.55, 0.7, 0.6], 0x96988f, [0, 0, 0]);
@@ -151,6 +166,10 @@ export function buildProps(scene, colliders) {
   spot('log-sib', sib, [-0.6, 0.8, 0.15, -0.1], [0.43, 0.03, 0.3]);
   mug(k, sib, 0.9, 0.8, 0.22, 0x7a3424);
   phone(k, sib, [1.35, 0.8, -0.1, -0.3], 0xb8b0a0);
+  const rf = sub(sib, 0.3, 0.8, 0.02, 0.15);
+  radio(k, rf);
+  spot('radio-power', rf, [0.045, 0.025, 0.08], [0.05, 0.04, 0.05]);
+  spot('radio-next', rf, [0.11, 0.02, 0.075], [0.045, 0.035, 0.05]);
   clipboard(k, sit, [0.3, 0.8, 0.15, 0.2]);
   spot('clip-sit', sit, [0.3, 0.8, 0.15, 0.2], [0.23, 0.03, 0.32]);
   closedLogbook(k, sit, [-1.2, 0.8, 0.05, 0.1]);
@@ -240,5 +259,10 @@ export function buildProps(scene, colliders) {
     new THREE.MeshBasicMaterial({ color: 0x3a1010 }));
   phoneLamp.applyMatrix4(sub(sup, -0.95, 0.75, -0.3, 0.2).multiply(m4(0.07, 0.082, 0.08)));
   scene.add(phoneLamp);
-  return { door: doorMesh, spots, program, printout, phoneLamp };
+  // Radio dial window: dim when off, warm when on (radioDial.material.color).
+  const radioDial = new THREE.Mesh(new THREE.PlaneGeometry(0.115, 0.036),
+    new THREE.MeshBasicMaterial({ color: 0x3a3428 }));
+  radioDial.applyMatrix4(rf.clone().multiply(m4(0.075, 0.11, 0.0625)));
+  scene.add(radioDial);
+  return { door: doorMesh, spots, program, printout, phoneLamp, radioDial };
 }

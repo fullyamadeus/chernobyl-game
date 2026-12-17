@@ -39,12 +39,14 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
     if (!call) return say('Гудок.', 'Dial tone.', 2);
     call.stage = 'relay';
     hud.say(call.call, 8);
+    cues.emit('line', null, { seconds: 8 });
   });
   const intercom = interact.addSpot(props.spots.intercom, { ru: 'Интерком', en: 'Intercom' }, () => {
     cues.emit('button', intercom);
     const call = relaying();
     if (!call) return say('Интерком: в эфире тихо.', 'Intercom: nothing on the line.', 2);
     hud.say(call.relay, 6);
+    cues.emit('line', null, { seconds: 6 });
     finish(call);
   });
 

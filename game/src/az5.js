@@ -77,6 +77,7 @@ export function makeAz5({ interact, hud, meshes, canUnlock, onPress }) {
       if (state === 'pressed') return;
       press();
       hud.say({ ru: 'Интерком: «АЗ-5!»', en: 'Intercom: "AZ-5!"' }, 4);
+      cues.emit('line', null, { seconds: 2 });
     },
     update() {
       if (state === 'open' && !canUnlock()) { state = 'closed'; setCover(false); }

@@ -110,7 +110,14 @@ const paperwork = makePaperwork({
 });
 const story = makeStory({ scene, interact, props, az5Meshes: az5, data, scenarios, playback,
   events, tension, paperwork });
-const audio = makeAudio({ camera, plc: controls.plc, events, data, scenarios, props, tasks: paperwork.tasks });
+const audio = makeAudio({ camera, plc: controls.plc, events, data, scenarios, props, tasks: paperwork.tasks,
+  debug: params.has('debug') });
+// Desk radio on the SIB desk: two controls; the radio itself lives in audio/radio.js.
+const RADIO = { ru: 'Радиоприёмник', en: 'Radio' };
+interact.addSpot(props.spots['radio-power'], { ru: `${RADIO.ru} · Вкл/Выкл`, en: `${RADIO.en} · On/Off` },
+  () => cues.emit('radio.power', props.radioDial));
+interact.addSpot(props.spots['radio-next'], { ru: `${RADIO.ru} · Дальше`, en: `${RADIO.en} · Next` },
+  () => cues.emit('radio.next', props.radioDial));
 let jumped = false;
 if (params.has('t')) { playback.seek(parseFloat(params.get('t')) || 0); jumped = true; }
 if (params.get('debug') === 'seq') {

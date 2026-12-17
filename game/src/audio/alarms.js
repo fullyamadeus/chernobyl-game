@@ -4,6 +4,7 @@
 // `delay` real s the second thump, the power dies (siren winds down, onPowerDown(t) fades
 // room sound), the door rattles, then only a RING_HZ tone fading over RING_S.
 // Skipped events (after a jump) make no sound. `boom` events have no sound of their own.
+// duckRinging(on): the ringing tone drops RING_DUCK_DB under an ending song.
 import { onArc } from '../layout.js';
 import { SOUNDS } from './sounds.js';
 import { SYNTH, thump } from './synth.js';
@@ -11,13 +12,15 @@ import { SYNTH, thump } from './synth.js';
 export const ALARM_GAIN = [0.7, 0.78, 0.87, 1];                // by tension 0..3
 const KLAXON_GAP = 0.8, STRIP_Y = 2.92, STRIP_HALF = 11;
 const SIREN_HZ = 520, SIREN_SWEEP = 220, SIREN_LFO = 0.3, SIREN_GAIN = 0.22;
-const RING_HZ = 3500, RING_GAIN = 0.05, RING_S = 20;
+const RING_HZ = 3500, RING_GAIN = 0.05, RING_S = 20, RING_DUCK_DB = -12;
 
 export function makeAlarms(engine, ctx, samples, { door, onPowerDown }) {
   const bus = engine.buses.alarms;
   bus.gain.value = ALARM_GAIN[0];
   const strip = engine.panner({ x: 0, y: STRIP_Y, z: -5 }, bus);
   const panel = engine.panner({ x: 0, y: 1.5, z: -5 }, 'sfx');
+  const ringOut = new GainNode(ctx);
+  ringOut.connect(bus);
   let lastKlaxon = -1, lastLevel = 0, exploded = false;
 
   function onEvent(e, { skipped }) {
@@ -58,7 +61,7 @@ export function makeAlarms(engine, ctx, samples, { door, onPowerDown }) {
     g.gain.setValueAtTime(0, t);
     g.gain.linearRampToValueAtTime(RING_GAIN, t + 0.3);
     g.gain.exponentialRampToValueAtTime(0.0001, t + RING_S);
-    o.connect(g).connect(bus);
+    o.connect(g).connect(ringOut);
     o.start(t); o.stop(t + RING_S + 0.1);
   }
 
@@ -71,6 +74,7 @@ export function makeAlarms(engine, ctx, samples, { door, onPowerDown }) {
   return {
     onEvent,
     get exploded() { return exploded; },
+    duckRinging(on) { ringOut.gain.setTargetAtTime(on ? 10 ** (RING_DUCK_DB / 20) : 1, ctx.currentTime, 0.3); },
     update(level, camera) {
       if (level !== lastLevel) { bus.gain.setTargetAtTime(ALARM_GAIN[level], ctx.currentTime, 1); lastLevel = level; }
       const p = onArc(Math.max(-STRIP_HALF, Math.min(STRIP_HALF, camera.position.x)), 0.25);

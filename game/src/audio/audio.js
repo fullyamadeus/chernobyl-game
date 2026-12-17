@@ -1,6 +1,9 @@
 // Audio wiring (DESIGN §7). Nothing is built until start() (the pointer-lock click).
-// Hooks: cues.js (game actions), events.on (timeline events), pointer lock (pause suspends
-// the context), ui 'ending' (room sound fades with the 2 s fade to black).
+// Hooks: cues.js (game actions, radio controls, lines, ending fade/restart), events.on
+// (timeline events), pointer lock (pause suspends the context and pauses media elements),
+// ui 'ending' (room sound fades with the 2 s fade to black). With debug, K seeks the radio
+// song to END_SEEK s before its end, or plays it at 16x if the server can't seek (python's
+// http.server doesn't serve byte ranges).
 // frame(t) every frame: listener, footsteps, printer and explosion triggers.
 // update(state, level) at display rate.
 import * as THREE from 'three';
@@ -16,11 +19,15 @@ import { makeAmbience } from './ambience.js';
 import { makeEffects } from './effects.js';
 import { makeAlarms } from './alarms.js';
 import { makeFootsteps } from './footsteps.js';
+import { makeRadio } from './radio.js';
+import { makeTrack, pauseAll, resumeAll } from './music.js';
 
 const SECOND_THUMP_S = 3;        // used when meta.times has no explosion2
 const FADE_S = 2, EPS = 0.01;    // main ends at the explosion to float precision
+const END_SONG = (id) => `audio/music/end_${id}.mp3`, END_GAIN = 0.9, END_SEEK = 4;
+const DIAL_ON = 0xffd890, DIAL_OFF = 0x3a3428;
 
-export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }) {
+export function makeAudio({ camera, plc, events, data, scenarios, props, tasks, debug = false }) {
   const { times } = data.meta;
   const engine = makeEngine();
   const at = (spot) => new THREE.Vector3().setFromMatrixPosition(spot.matrix);
@@ -28,6 +35,7 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }
   const pos = {
     phone: at(props.spots.phone), printer: at(props.spots.printer),
     sib: { x: sib.x, y: 1.0, z: sib.z }, door: { x: DOOR.x, y: 1.1, z: DOOR.z - 0.1 },
+    radio: props.radioDial.getWorldPosition(new THREE.Vector3()),
   };
   // Second thump: the sim's second explosion if the export ever names one, else a constant.
   const seg = data.schedule.find((s) => times.explosion >= s.from && times.explosion < s.to);
@@ -41,12 +49,20 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }
     samples.load(ALL_SAMPLES);
     const ambience = makeAmbience(engine, ctx);
     const effects = makeEffects(engine, ctx, { ...pos, flow0: scenarios.sample('flow', times.test_start) });
+    const radio = makeRadio(engine, ctx, pos.radio,
+      (on) => props.radioDial.material.color.setHex(on ? DIAL_ON : DIAL_OFF));
     const alarms = makeAlarms(engine, ctx, samples, {
       door: pos.door,
-      onPowerDown(t) { ambience.powerDown(t); effects.powerDown(t); },
+      onPowerDown(t) { ambience.powerDown(t); effects.powerDown(t); radio.powerDown(t); },
     });
     const steps = makeFootsteps(ctx, samples, engine.buses.sfx);
-    p = { ctx, samples, ambience, effects, alarms, steps };
+    // Ending song: non-positional, no filter; the ringing tone ducks under it while it plays.
+    const endGain = new GainNode(ctx, { gain: END_GAIN });
+    endGain.connect(engine.buses.music);
+    const endSong = makeTrack(ctx, endGain);
+    endSong.el.addEventListener('playing', () => alarms.duckRinging(true));
+    for (const ev of ['ended', 'error']) endSong.el.addEventListener(ev, () => alarms.duckRinging(false));
+    p = { ctx, samples, ambience, effects, alarms, steps, radio, endSong, endGain };
   });
 
   // Explosion time: main timeline, or the active scenario's boom_t (null = no explosion).
@@ -55,6 +71,22 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }
     if (!a) return times.explosion;
     return a.scenario.boom_t === null ? null : a.scenario.boom_t + a.offset;
   }
+
+  // Music cues: radio controls, ducking under lines, ending song.
+  cues.on((name, where, info) => {
+    if (!p) return;
+    const now = p.ctx.currentTime;
+    if (name === 'radio.power') p.radio.power();
+    else if (name === 'radio.next') p.radio.next();
+    else if (name === 'line') p.radio.ducker.duckFor('line', info.seconds);
+    else if (name === 'ending.fade') {
+      p.radio.fadeOut(FADE_S);
+      p.endSong.play(END_SONG(info.id));
+    } else if (name === 'ending.restart') {
+      p.endGain.gain.setValueAtTime(p.endGain.gain.value, now);
+      p.endGain.gain.linearRampToValueAtTime(0, now + info.seconds);
+    }
+  });
 
   cues.on((name, where) => {
     const s = SOUNDS[name];
@@ -72,8 +104,17 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }
     if (s.synth) SYNTH[s.synth](p.ctx, out, now + 0.01);
   });
   events.on((e, info) => { if (p) p.alarms.onEvent(e, info); });
-  plc.addEventListener('lock', () => engine.resume());
-  plc.addEventListener('unlock', () => { if (ui.mode !== 'ending') engine.suspend(); });
+  plc.addEventListener('lock', () => { engine.resume(); resumeAll(); });
+  plc.addEventListener('unlock', () => { if (ui.mode !== 'ending') { engine.suspend(); pauseAll(); } });
+  if (debug) {
+    addEventListener('keydown', (e) => {
+      const el = p && p.radio.track.el;
+      if (e.code !== 'KeyK' || !ui.free || !el || !el.duration) return;
+      const s = el.seekable;
+      if (s.length && s.end(s.length - 1) >= el.duration - 0.5) el.currentTime = Math.max(0, el.duration - END_SEEK);
+      else el.playbackRate = 16;                  // reset by the next song's load
+    });
+  }
   ui.onChange((mode) => {
     if (mode !== 'ending' || !p) return;
     const now = p.ctx.currentTime;
@@ -88,6 +129,7 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }
 
   return {
     engine,
+    get radio() { return p && p.radio; },        // debug
     start: () => engine.start(),
     frame(t) {
       if (!p) return;
@@ -105,6 +147,8 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks }
       p.ambience.update(level);
       p.effects.update(state, tasks.phoneRinging, times.test_start);
       p.alarms.update(level, camera);
+      p.radio.ducker.duck('phone', tasks.phoneRinging);
+      p.radio.ducker.update();
     },
   };
 }
