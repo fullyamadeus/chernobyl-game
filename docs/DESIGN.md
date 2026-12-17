@@ -15,7 +15,8 @@ unit 4 control room (БЩУ-4) of the Chernobyl NPP from 23:10 on 25 April to
 
 Tone: procedural and tense, with tension rising in steps that follow the history
 (section 12). Hum, relays, printers, phone calls, the shift talking over the
-intercom. No music until the end. 4–6 procedural low-poly figures work in the
+intercom. No music until the end, except a radio the player can turn on
+(section 7). 4–6 procedural low-poly figures work in the
 room (section 13); people outside the room speak over the intercom and phones.
 
 ## 2. The room (БЩУ-4)
@@ -223,19 +224,55 @@ only way out was earlier, when the operators followed the regulations and
 stopped instead of pulling rods to recover power.
 
 ## 7. Audio
-A mix: Web Audio synthesis for continuous sounds (hum, buzz, ventilation,
-drones), recorded samples for short sounds (relays, phones, klaxons, printer,
-switches). Only CC0 or royalty-free sources, each listed in CREDITS.md. No
-Half-Life (Valve) assets. For the HL1 feel, samples are resampled to 22.05 kHz
-with light bit-crushing. Volume of alarms and room sound follows the tension
-level (section 12). Sounds:
-- Room tone: 50 Hz hum, fluorescent buzz, ventilation noise.
-- Relay clicks on events, the teletype/printer for SKALA, phone ring, buttons and switches.
-- Alarms: annunciator chime (warn), klaxon (alarm), continuous siren (boom).
-- Pump coast-down whine after the test starts, rising low rumble after AZ-5.
+Engine: Web Audio, one AudioContext started by the pointer-lock click. Buses:
+sfx, ambience, alarms, voice, music, into a master gain. Ambience and alarm
+volume follow tension (section 12). Positional sounds use a PannerNode with
+`equalpower` panning (not HRTF, for the i3); the listener follows the camera.
+
+Sources:
+- Synthesized in code, no files: room tone (50 Hz hum, fluorescent buzz,
+  ventilation), panel beeps, relay clicks, SKALA printer, phone ring,
+  annunciator chime (warn), klaxon (alarm), siren, pump coast-down whine (from
+  `pumps_coast`), low rumble after AZ-5 (follows `P`), explosion thumps and the
+  ringing tone.
+- Samples, CC0 (Kenney RPG Audio), in `game/audio/sfx/`: footsteps
+  (`sfx/footsteps/`), and page, door and metal-click sounds (`sfx/foley/`) for
+  documents, the back door, switches and the AZ-5 seal. Listed in CREDITS.md.
+  No Half-Life (Valve) assets.
+- HL1 feel: samples are resampled to 22.05 kHz with light bit-crushing once, at
+  load time.
+- Footsteps: one material (linoleum), one step per ~0.6 m walked (tuned),
+  random variant, ±5 % pitch.
+
+Events:
+- Relay click on `info` events, chime on `warn`, klaxon on `alarm`.
+- The siren starts only at the actual explosion (`meta.times.explosion`, or the
+  scenario's `boom_t`), never on the `boom` level alone: safe early-AZ-5
+  scenarios log a boom-level "PROMPT CRITICAL" event.
 - Explosion: two thumps (the steam explosion, then the second explosion), then
   the ventilation stops and only a ringing tone remains.
-- Intercom voices: text plus a radio filter for now. Recorded Russian lines later if possible.
+
+Music (local only, not in git):
+- Files in `game/audio/music/`, which is in .gitignore: `radio.mp3`
+  (Тёмная ночь), `end_historical.mp3` (Molchat Doma, Судно), `end_silence.mp3`
+  (Molchat Doma, Клетка), `end_saved.mp3` (the player's choice). A missing file
+  is skipped silently.
+- These songs are copyrighted and for private play only. Before any public
+  release, replace them with licensed or CC0 music.
+- Radio on a desk: E toggles it, with a short burst of static first. Positional,
+  small-speaker filter, quieter under phone voices, stops at the explosion
+  (power fails).
+- Ending songs start with the fade to black and play under the message, test
+  log and cards; they fade out on restart. Streamed through a media element,
+  not decoded into memory.
+
+Voices:
+- Phone and intercom lines are generated with Piper (offline text-to-speech,
+  Russian voices) from `game/audio/voice/lines.json`, one file per line, and
+  played through a telephone filter (band-pass ~300–3400 Hz, light distortion).
+  Subtitles follow the L setting. Any file can be replaced by a recording.
+- Character lines (e.g. "Не ваш пульт, товарищ") come with the figures in
+  milestone 4b, positional.
 
 ## 8. Visual style and performance
 - Low-poly geometry built in code (boxes, cylinders, extruded panels), low-res
@@ -253,10 +290,12 @@ level (section 12). Sounds:
    Plus a room detail pass: dimmer lighting, props (section 2). (done)
 2b. Tasks and diary (section 11), tension levels (section 12), interactive documents (section 14). (done)
 3. AZ-5, hidden sequence, decision scene, three endings with fade and message (sections 5, 6).
-4. Audio (section 7).
+4. Audio (section 7), in three parts: engine, room sound, effects, alarms and
+   footsteps; music (radio and ending songs); phone and intercom voices (Piper).
 4b. Figures (section 13), including the two agents in the "saved" ending.
 5. Intro (SKALA boot/login), finale effects, ending screens.
-6. Polish, test on the target laptop, publish to itch.io.
+6. Polish, test on the target laptop, publish to itch.io (replace the private
+   songs first, section 7).
 7. (Future, not scheduled) After the explosion: walk out of the room (section 15).
 
 ## 10. Accuracy notes
@@ -319,7 +358,7 @@ not model output:
   Before AZ-5 the level is capped at 2; panic happens only after AZ-5.
 - Decision scene open (section 6): base 2.
 - Early AZ-5: level 3 for 10 s, then `safe` → 1, `damaged`/`explosion` → 3.
-- Sirens only from the explosion (`boom`). Before that, chimes and klaxons only.
+- Sirens only from the actual explosion (section 7). Before that, chimes and klaxons only.
 
 ## 13. Characters
 - 4–6 procedural low-poly figures (boxes and cylinders, shared geometry),
