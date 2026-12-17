@@ -30,12 +30,17 @@
   phone ring, printer, pump whine, rumble, chime, klaxon, explosion (siren only at the actual
   explosion, second thump, power dies, ringing), footsteps (1 per 1.2 m). Game actions reach audio
   via cues.js. M mutes. CREDITS.md added.
+- Milestone 4 part 2 (17 Dec): music bus. Desk radio on the SIB desk (radio.js): power knob and next
+  button, shuffled playlist probed from audio/music/radio/radioN.mp3, static bursts, small-speaker
+  filter, ducked under phone ring and call/intercom lines, pauses with the game, dies at the second
+  thump, fades with the ending. Ending songs by ending id (music.js, streamed via media elements),
+  start 2 s into the fade, ringing ducked under them, 1 s fade on restart. Debug K skips to a
+  song's end. DESIGN §7 "Music" updated.
 
 ## Next
-- Milestone 4 part 2: music (radio, ending songs) on the music bus.
 - Milestone 4 part 3: voices (Piper lines, telephone filter) on the voice bus.
 - Milestone 4b: figures (§13), incl. the two agents via onSavedDoorOpen().
-- Decide: keep the diary on the SKALA terminal, or add a terminal desk by the door (DESIGN §11 says "by the door").
+
 
 ## Known issues
 - 60 fps on the target i3 laptop not yet verified (only tested headless with software rendering).
@@ -51,4 +56,7 @@
   early press.
 - Second thump uses a fixed 3 s (SECOND_THUMP_S): the timeline has no second-explosion event.
   meta.times.explosion2 is used if the sim export adds it.
+- Music files (game/audio/music/, ~30 MB, copyrighted) are committed to git, but DESIGN §7 says
+  they are in .gitignore and .gitignore does not list them. Decide: untrack + ignore, or update DESIGN.
+- Radio and ending-song levels untuned on real speakers (only checked on headphones/headless).
 - The saved-ending corridor is a painted plane; the back wall has no real opening (needed for §15).
