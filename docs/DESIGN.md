@@ -9,8 +9,7 @@ unit 4 control room (БЩУ-4) of the Chernobyl NPP from 23:10 on 25 April to
   in the room for the turbine rundown test. They can walk, look, press buttons,
   switches and phones, and do small tasks that fit their role (section 11).
   Tasks never change the physics. Almost nothing changes history.
-- One thing can: the AZ-5 emergency button. Pressing it early runs a
-  precomputed physics scenario, and the physics decides the ending (section 6).
+- One thing can: a hidden sequence ending in AZ-5 inside the safe window (section 6).
 - Every number shown comes from `data/timeline.json`, produced by
   `sim/chernobyl_sim.py` through `sim/export_timeline.py`. The game never invents numbers.
 
@@ -30,11 +29,14 @@ desks, linoleum floor. Approximate layout, left to right along the panel wall:
 | Rod position display | Round panel of 211 dial lamps (one per rod); number of "out" lamps follows ORM | `orm`, `depth` after AZ-5 |
 | Unit operator (СИБ) desk | 8 main circulation pump indicators, drum level, feedwater | `flow`, `patm`, pump count by time |
 | Turbine operator (СИТ) desk | Turbine 8 status, stop-valve lamps, test oscillograph | test start at `times.test_start` |
-| Shift supervisor desk | Phones, the test program on paper, intercom | events |
+| Shift supervisor desk | Phones (with a Ministry duty officer line button), the test program on paper, shift operations logbook, intercom | events |
+| ECCS (САОР) panel | Valve lamps and a plate showing the system disconnected since 14:00 25.04 | — (historical, static) |
 | SKALA printer and terminal | Prints the ORM printout at 01:22:30; CRT with readouts | `orm`, `xe`, `void`, `tfmax`, spectrum |
 | Annunciator strip | Rows of backlit alarm tiles that blink with events of level warn/alarm/boom | events |
 
-There's a door to the corridor at the back (locked, only rattles at the explosion).
+There's a door to the corridor at the back. It is locked and rattles at the
+explosion. It opens in the "saved" ending (section 6) and in the future
+post-explosion level (section 15).
 Room size is about 25 × 12 m, ceiling 4 m.
 
 Lighting is dimmer than the real room (an artistic choice; the real БЩУ was
@@ -54,6 +56,9 @@ Sim time t = 0 is 23:10:00. The game plays the night by segments, using the
 | ORM printout | 01:22:30 → 01:23:04 | 34 | 1× |
 | The test | 01:23:04 → 01:23:40 | 36 | 1× |
 | AZ-5 | 01:23:40 → end | 120 for 30 sim s (stops at the explosion, ~4 s) | ¼× slow motion |
+
+Exception: while the decision scene is open (section 6), playback runs at 4×
+(a named constant, tuned in playtests).
 
 Plus about 45 s of intro (boot/login screen, walking in) and the ending
 (section 6). Total is about 10 minutes.
@@ -84,20 +89,120 @@ Cosmetic (do not change the data):
 - Chart recorder paper scrolls with power.
 - Switches on the turbine desk click but do nothing ("not your desk, comrade").
 - Tasks from the player's job sheet (section 11).
+- Readable documents (section 14).
 
 The one real choice, **AZ-5**:
-1. Lift the sealed cover (first E), with a warning tooltip.
-2. Press the button (second E).
+1. The cover is sealed and locked by default. E shows "Не ваш пульт, товарищ /
+   Not your desk, comrade." It unlocks only when both are true:
+   - the hidden sequence (section 6) has reached its last step, and
+   - the scenario for the current sim time has outcome `safe`.
+   It relocks when either stops being true (a lifted cover drops back; a broken
+   seal stays broken). "Safe" is judged by the same rule as step 3: the
+   scenario with the latest `az5` ≤ now. From the first scenario after the last
+   safe one (currently 00:43:30) it stays locked for the rest of the night.
+2. When unlocked: first E breaks the seal and lifts the cover, with a warning
+   tooltip. Second E presses the button.
 3. Choose the scenario with the latest `az5` ≤ press time. Continue the
    display from the press time, offsetting the scenario's clock by
    (press time − az5). The grid error is at most 30 s.
-4. Switch to slow motion (¼×) for the first 10 s after the press, as in the finale.
+4. Switch to slow motion (¼×) for the first 10 real s after the press, as in the
+   finale, then 1×. The event log and annunciators switch to the scenario's
+   events (same clock offset); fields the scenario lacks hold their main value
+   at the press time. Tension follows section 12 (early AZ-5).
 5. If the player hasn't pressed AZ-5 by 01:23:40, Akimov presses it (historical):
-   the intercom says "АЗ-5!" and the main timeline continues.
+   the intercom says "АЗ-5!", the button goes down and the main timeline continues.
+
+Code: `game/src/az5.js` (button), `game/src/story/` (scenarios, sequence,
+decision, endings, door, and the S2–S4 props), wired in `story/story.js`.
 
 ## 6. Endings
-The outcome comes from the physics. The current windows (see
-`meta.outcome_windows`; rerun the export after any sim change):
+Three endings. Every ending fades to black (2 s), shows its own message, then
+the player's test log (section 11), then text cards.
+
+| Ending | How | Physics | Message |
+|---|---|---|---|
+| historical | The player does not finish step S4 | Main timeline, explosion | "26.04.1986, 01:23:44" |
+| silence | S4 done, then no AZ-5 press before the safe window ends | Main timeline, explosion | "Вы знали. / You knew." |
+| saved | S5: AZ-5 pressed inside the safe window | `safe` scenario | "Реактор остановлен в {press clock}. Испытание отложено. Вас больше никто не видел. / The reactor was shut down at {press clock}. The test was postponed. No one saw you again." |
+
+- **historical** and **silence**: the finale (screen shake, the log floods,
+  lights fail, the explosion, silence, black screen), then text cards with the
+  historical facts. Later these two endings lead into the post-explosion level
+  (section 15).
+- The historical message's time comes from `meta.times.explosion`.
+- **saved**: rods reach the bottom, power falls. 20 real s after the press the
+  back door unlocks and swings open into the room (corridor light, an empty
+  lit corridor painted in the doorway). From milestone 4b, two KGB agents walk
+  in (hook `onSavedDoorOpen(fn)` in `story/endings.js`). 3 s later, fade to black.
+- Ending timers count play time: they stop while the game is paused.
+- Screens turn with Space / Enter / E / click; the last one restarts.
+  One card states the fiction plainly: "This ending is fiction. Shutting the
+  reactor down was an operator's duty, not treason. The flaw in the rod tips
+  had already shown up in 1983 and was still in every RBMK reactor."
+
+### Hidden sequence
+The steps must be done in order. A later step done early does nothing (no
+reset, no feedback). It is not on the job sheet. State is kept in memory only
+and resets on restart. The steps never change `timeline.json`.
+
+| Step | Where | Action | Not before |
+|---|---|---|---|
+| S1 | Test program, supervisor desk | Read to its last page, "Согласования / Approvals": only the plant chief engineer has signed; the chief designer and state regulator fields are blank | 23:10 |
+| S2 | ECCS (САОР) panel | Inspect: valves closed since 14:00 25.04 | after S1 |
+| S3 | Power meter, then the shift operations logbook | Read the power and write it in the logbook (reuses the reading mechanic; not a job-sheet task) | 00:28 power collapse event (`meta.times.regulator_fault`) |
+| S4 | Supervisor phone | Press the line button "ДЕЖ. МИНЭНЕРГО" (Ministry duty officer) 3 times; a short report line plays | after S3 |
+| S5 | AZ-5 | Break the seal, press (section 5) | AZ-5 unlocked |
+
+Details:
+- Steps are data in `story/sequence.js`: `{id, target, action ('use' | 'useN'
+  + count), notBefore}`; `notBefore` is sim seconds or a `meta.times` key.
+- S1 counts when the approvals page is shown. The test program stays on the
+  desk after the job-sheet task, so it can be read again.
+- S3: the logbook opens in the document reader with a number entry. Every
+  entry stays in the book. It counts when the value is within ±5 % of P at any
+  moment of the last 90 sim s (the meter is ~8 m away and P keeps drifting
+  after the collapse; tune in playtests).
+- S4: presses count only while S4 is the current step. Every press answers
+  "ringing" unless it completes the step; then the report line plays.
+- Debug: `?debug=seq` jumps to 00:27 with S1–S2 done (debug keys on too).
+
+### Decision scene (after S4)
+About 10 real s after S4 the supervisor phone rings. Picking up plays two
+lines in intercom text style, in the current log language. If it isn't
+answered within 20 real s, the lines play over the intercom.
+
+- First Department (fictional voice):
+  RU «Товарищ, говорит первый отдел. Сорвёте испытание — это будет расценено
+  как измена. Вашего имени не останется ни в одном документе. Никто не
+  вспомнит, что вы здесь работали. Подумайте, что вы делаете.»
+  EN "Comrade, this is the First Department. Stop this test and it will be
+  treated as treason. Your name will not remain on a single document. No one
+  will remember you ever worked here. Think about what you are doing."
+- The player's department head at Dontekhenergo (fictional):
+  RU «Слушай. Пройдёт сегодня испытание — к маю будешь старшим инженером.
+  Квартира в Киеве. Не ломай себе жизнь из-за пары стержней.»
+  EN "Listen. If the test goes through tonight, you're senior engineer by May.
+  An apartment in Kyiv. Don't wreck your life over a few rods."
+
+While the decision is open (from S4): playback at 4× (`DECISION_RATE` in
+`story/decision.js`), tension base 2. Normal speed resumes when AZ-5 is
+pressed or the last safe window ends (00:43:30, see section 5); then AZ-5
+relocks for good. If S4 is done after that, the call still comes but
+playback is not slowed.
+
+History vs fiction:
+- Historical: every Soviet plant had a First Department (a secrecy office tied
+  to the KGB). The test had failed before (1982, 1984, 1985), and the planned
+  maintenance shutdown meant the next chance was a year away. The test program
+  was not approved by the reactor's designer or the state regulator. The ECCS
+  was disconnected at 14:00 on 25 April.
+- Fiction: the threat, the promotion offer and the arrest. Pressing AZ-5 was a
+  normal operator action. These lines are never put in the mouth of a real
+  person (Dyatlov, Fomin, Bryukhanov).
+
+### Outcome windows (physics)
+AZ-5 unlocks only where the scenario outcome is `safe`. The current windows
+(see `meta.outcome_windows`; rerun the export after any sim change):
 
 | AZ-5 pressed | Outcome |
 |---|---|
@@ -109,16 +214,9 @@ The outcome comes from the physics. The current windows (see
 | 01:19:00 – 01:21:30 | damaged |
 | 01:22:00 – 01:23:40 | explosion (includes the historical press) |
 
-- **safe**: AZ-5 pressed during normal operation, or right after the 00:28 power
-  collapse while the regulator still has rods in. Rods reach the bottom, power falls.
-  Ending: the test is postponed and the reactor is shut down. Text cards on what
-  that night would have meant, and why the design flaw still had to be fixed.
-- **damaged**: the power excursion goes above nominal but the fuel doesn't reach
-  melting. Ending: the reactor is badly damaged and an investigation follows. The
-  graphite-tip flaw is revealed without a catastrophe.
-- **explosion**: historical, or AZ-5 pressed with too few rods in. Ending: the
-  finale (screen shake, the log floods, lights fail, the explosion, silence, black
-  screen), then text cards with the historical facts.
+Since S3 can't happen before 00:28, the player's real window is 00:28–00:30:30
+and 00:32–00:43. The `damaged` and early `explosion` scenarios stay in the data
+but the player can't reach them.
 
 The key lesson: by the 01:22:30 printout there was no safe button left. The
 only way out was earlier, when the operators followed the regulations and
@@ -152,13 +250,14 @@ level (section 12). Sounds:
 ## 9. Milestones
 1. Room blockout, first-person controls, one desk with a live power meter and clock from `main`. (done)
 2. Full playback: schedule, interpolation, all displays, annunciators, event log (Tab).
-   Plus a room detail pass: dimmer lighting, props (section 2).
-2b. Tasks and diary(section 11), tension levels (section 12), interactive documents (section 14).
-3. AZ-5 interaction and scenario switching; all three endings as text cards,  interactive documents (section 14).
+   Plus a room detail pass: dimmer lighting, props (section 2). (done)
+2b. Tasks and diary (section 11), tension levels (section 12), interactive documents (section 14). (done)
+3. AZ-5, hidden sequence, decision scene, three endings with fade and message (sections 5, 6).
 4. Audio (section 7).
-4b. Figures (section 13).
+4b. Figures (section 13), including the two agents in the "saved" ending.
 5. Intro (SKALA boot/login), finale effects, ending screens.
 6. Polish, test on the target laptop, publish to itch.io.
+7. (Future, not scheduled) After the explosion: walk out of the room (section 15).
 
 ## 10. Accuracy notes
 - This is a toy model (one delayed-neutron group, a three-group neutron
@@ -170,6 +269,8 @@ level (section 12). Sounds:
   melting 4.05 s after (01:23:44.05), with rods at 1.6 m.
 - The intro card says so in one line: "Based on a simplified physics model. The
   sequence of events is historical."
+- The hidden sequence, the decision scene and the "saved" ending are fiction
+  built on historical facts (section 6, "History vs fiction").
 
 ## 11. Tasks
 The player has a job sheet (J opens it, a clipboard in the hand). Tasks fit a
@@ -183,10 +284,13 @@ turbine-test engineer: nothing on the reactor desk.
 | 01:22:30 | Tear off the SKALA printout and bring it to the shift supervisor desk. |
 | 01:23:04 | Start the oscillograph on the turbine desk when the test begins. |
 
-//Special subtask - Journal
--On the table with the computer rightt by the door, sitting on a computer (clicking e) should open a diary which the player can open and write anything he wants. The player can start a new diary entry, or he can select to read previous ones. Previous one should be stored somehwere so even when the game re starts theyre kept.
--The UI of the diary should resemble a very simple text editor where the player can write. No need for fonts, headings, images or anything. Just typing and back space and new line. Also a side bar for displaying earlier entries. 
--Use a pixalated font fitting the aesthetic
+Special subtask — diary:
+- On the table with the computer right by the door, pressing E on the computer
+  opens a diary. The player can start a new entry or read earlier ones.
+  Entries are stored so they are kept when the game restarts.
+- The diary UI is a very simple text editor: typing, backspace and new line
+  only. No fonts, headings or images. A side bar lists earlier entries.
+- Use a pixelated font that fits the aesthetic.
 
 Rules:
 - Tasks are optional. No fail state. Time never pauses for a task.
@@ -195,6 +299,7 @@ Rules:
   right or wrong; wrong values stay in the log. Missed tasks are marked missed.
 - The player's test log is shown before the ending text cards.
 - Reading times are design choices, tuned in playtests.
+- The hidden sequence (section 6) is not a task and never appears on the job sheet.
 
 ## 12. Tension
 One value, 0–3, that drives annunciator blink rate, alarm and room volume
@@ -212,6 +317,7 @@ not model output:
 
 - Events add spikes: `warn` +1 for 10 real s, `alarm` +1 for 20 real s.
   Before AZ-5 the level is capped at 2; panic happens only after AZ-5.
+- Decision scene open (section 6): base 2.
 - Early AZ-5: level 3 for 10 s, then `safe` → 1, `damaged`/`explosion` → 3.
 - Sirens only from the explosion (`boom`). Before that, chimes and klaxons only.
 
@@ -230,10 +336,43 @@ not model output:
   looking at panels; 2 walking between desks, leaning over the SIUR desk;
   3 fast moves and arms raised. Keep moves small so they don't look comic.
 - No speech animation; voices come through the intercom style text.
+- "Saved" ending: two agents in dark coats enter through the back door
+  (section 6). Fictional, no names.
 
-## 14. Filler objects and interactibility 
-- In order to make the game feel more alive, make the clipboards and other notes found in the room and tables clickable, revealing files that are filled with stuff like previous logs of tests, orders, reports etc. 
--They are purely cosmetic and dont alter anything, nor are they part of a task like in §11. The diary in 11 is also a seperate thing which you can write into, while these cosmetic docs and files will only be readable.
--The UI should resemble a normal file reading in a game, where the letter takes up the centre of the screen while the background is still visable around the letter. You open and close a letter with E
-- The look of the letters and files should resemble 1980s soviet burocratic documents, also include some crossed out words here and there.
-- Some documents should not be opened and should say "classafied", which will also be said by a charachter when we add them (§13).
+## 14. Filler objects and interactivity
+- To make the room feel alive, clipboards and other notes on the tables are
+  clickable and open documents: earlier test logs, orders, reports and so on.
+- They are purely cosmetic and change nothing. They are not tasks (section 11).
+  The diary in section 11 is separate: the player writes in it, while these
+  documents are read-only.
+- The UI is a normal in-game document reader: the page takes up the centre of
+  the screen, with the room still visible around it. E opens and closes it.
+- The documents look like 1980s Soviet bureaucratic papers, with some
+  crossed-out words here and there.
+- Some documents can't be opened and say "СЕКРЕТНО / Classified". A character
+  will also say so once figures are added (section 13).
+- The test program used in step S1 (section 6) uses this reader.
+
+## 15. Future update: after the explosion (not scheduled)
+Applies to the two endings where the reactor explodes (historical and silence).
+Instead of fading to black at once, the game goes on:
+- The back door opens. The player walks out into dark corridors: power partly
+  lost, emergency lighting, dust, steam, water on the floor, fallen ceiling panels.
+- Goal: reach a point where the destroyed reactor hall is visible (glow, smoke,
+  debris). Historical basis: Akimov sent two trainees to lower the rods by hand;
+  they reached the reactor hall area, saw the destroyed reactor, and both died of
+  acute radiation syndrome.
+- Found on the way: graphite blocks and fuel debris, anonymous injured staff
+  (fictional, unnamed; no real victim is portrayed). Show what is true for the
+  first hour: steam scalds, thermal burns, vomiting. Radiation skin burns appeared
+  days later.
+- Sound: fire engine and ambulance sirens in the distance (historical: the first
+  fire crews arrived within minutes, around 01:28).
+- Prop idea: a dosimeter that pegs at its scale limit (historical: the dosimeters
+  at hand topped out at 1000 µR/s, 3.6 R/h).
+- Numbers: the sim ends at the explosion. Any dose rate shown must come from a
+  cited historical estimate, kept in its own data file and labelled as historical.
+- Ends with a fade to black at the viewpoint (or after a time limit), then that
+  ending's text cards.
+- Scope: a new small level (corridors, stairwell, viewpoint), emergency lighting,
+  same i3 performance budget.
