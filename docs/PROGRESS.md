@@ -20,10 +20,15 @@
   oscillograph button); tension 0–3 (§12) driving annunciator blink rate and a red light at 2+;
   diary on the SKALA terminal (localStorage, pixel canvas, hidden textarea for input);
   8 readable documents incl. 2 classified (§14), L switches RU/EN. New: intercom, SKALA printer.
+- Milestone 3 (17 Dec): AZ-5 sealed cover (az5.js), early-AZ-5 scenario switch (story/scenarios.js),
+  hidden sequence S1–S5 (story/sequence.js: test program approvals page, ECCS panel, shift
+  logbook, Ministry line key), decision call at 4× (story/decision.js), three endings with
+  fade, message, test log and cards (story/endings.js), door swing + onSavedDoorOpen() hook,
+  ?debug=seq. All three endings checked headless (Playwright); DESIGN §5/§6 updated.
 
 ## Next
-- Milestone 3: AZ-5 cover and button (interact.js), scenario switching, the three endings as text
-  cards with the player's test log (tasks.testLog), early-AZ-5 tension rule (§12).
+- Milestone 4: audio (§7).
+- Milestone 4b: figures (§13), incl. the two agents via onSavedDoorOpen().
 - Decide: keep the diary on the SKALA terminal, or add a terminal desk by the door (DESIGN §11 says "by the door").
 
 ## Known issues
@@ -34,3 +39,8 @@
 - Diary entries are per browser and per address (localhost vs 127.0.0.1 differ); no file export.
 - Export: run with OPENBLAS_NUM_THREADS=1, otherwise 8 workers x 8 BLAS threads thrash (~9 min when set).
 - No intro yet; playback starts at 23:10 when the pointer locks.
+- Safe early-AZ-5 scenarios still log a boom-level "PROMPT CRITICAL" event (e.g. press at 00:32), so
+  annunciators blink at boom rate in the saved ending. Comes from the sim; decide whether to retune.
+- Untuned: S3 accepts P within ±5 % over the last 90 sim s; DECISION_RATE 4; ¼× then 1× after an
+  early press. Milestone 3 not yet tested on a real GPU / the i3 laptop.
+- The saved-ending corridor is a painted plane; the back wall has no real opening (needed for §15).
