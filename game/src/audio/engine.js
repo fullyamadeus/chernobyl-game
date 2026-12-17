@@ -36,8 +36,8 @@ export function makeEngine() {
     suspend() { if (ctx) ctx.suspend(); },
     resume() { if (ctx) ctx.resume(); },
     // Positional input node at pos ({x, y, z}); connect sources to it. move() it later if needed.
-    panner(pos, bus = 'sfx') {
-      const p = new PannerNode(ctx, { ...PANNER, positionX: pos.x, positionY: pos.y, positionZ: pos.z });
+    panner(pos, bus = 'sfx', opts = {}) {
+      const p = new PannerNode(ctx, { ...PANNER, ...opts, positionX: pos.x, positionY: pos.y, positionZ: pos.z });
       p.connect(typeof bus === 'string' ? buses[bus] : bus);
       return p;
     },

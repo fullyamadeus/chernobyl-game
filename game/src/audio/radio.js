@@ -10,7 +10,8 @@ import { noiseSource } from './synth.js';
 
 const DIR = 'audio/music/radio/', MAX_SONGS = 99;
 export const SPEAKER_LOW = 200, SPEAKER_HIGH = 4000, DRIVE = 2.5;    // band-pass Hz, saturation
-const SONG_GAIN = 0.6, STATIC_GAIN = 0.3, STATIC_IDLE = 0.08, STATIC_S = 0.4;
+// Half the level up close (-6 dB), same level from ~4 m on: lower gain, larger refDistance.
+const SONG_GAIN = 0.3, STATIC_GAIN = 0.15, STATIC_IDLE = 0.04, STATIC_S = 0.4, REF_DISTANCE = 4;
 
 function saturation(drive) {
   const n = 1024, curve = new Float32Array(n), norm = Math.tanh(drive);
@@ -31,7 +32,7 @@ export function makeRadio(engine, ctx, at, onChange = () => {}) {
   const lp = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: SPEAKER_HIGH });
   const shaper = new WaveShaperNode(ctx, { curve: saturation(DRIVE), oversample: 'none' });
   const duckGain = new GainNode(ctx), power = new GainNode(ctx);
-  input.connect(lp).connect(shaper).connect(duckGain).connect(power).connect(engine.panner(at, 'music'));
+  input.connect(lp).connect(shaper).connect(duckGain).connect(power).connect(engine.panner(at, 'music', { refDistance: REF_DISTANCE }));
   const ducker = makeDucker(ctx, duckGain);
 
   const songGain = new GainNode(ctx, { gain: SONG_GAIN });

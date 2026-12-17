@@ -25,6 +25,7 @@ import { makeTrack, pauseAll, resumeAll } from './music.js';
 const SECOND_THUMP_S = 3;        // used when meta.times has no explosion2
 const FADE_S = 2, EPS = 0.01;    // main ends at the explosion to float precision
 const END_SONG = (id) => `audio/music/end_${id}.mp3`, END_GAIN = 0.9, END_SEEK = 4;
+const END_DELAY = 3;             // s after the fade to black starts
 const DIAL_ON = 0xffd890, DIAL_OFF = 0x3a3428;
 
 export function makeAudio({ camera, plc, events, data, scenarios, props, tasks, debug = false }) {
@@ -81,7 +82,7 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks, 
     else if (name === 'line') p.radio.ducker.duckFor('line', info.seconds);
     else if (name === 'ending.fade') {
       p.radio.fadeOut(FADE_S);
-      p.endSong.play(END_SONG(info.id));
+      setTimeout(() => p.endSong.play(END_SONG(info.id)), END_DELAY * 1000);
     } else if (name === 'ending.restart') {
       p.endGain.gain.setValueAtTime(p.endGain.gain.value, now);
       p.endGain.gain.linearRampToValueAtTime(0, now + info.seconds);
