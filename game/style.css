@@ -87,3 +87,23 @@ canvas { display: block; }
   box-shadow: 0 0 40px rgba(60, 240, 120, .15);
 }
 #journal .journal-input { position: absolute; left: -9999px; width: 10px; height: 10px; opacity: 0; }
+
+/* Number entry in a document (shift logbook). */
+#doc .entry { margin-top: 12px; border-top: 1px dashed #77705c; padding-top: 6px; }
+#doc .entry b { font-family: "Comic Sans MS", cursive; color: #1d2f7a; }
+
+/* Endings: fade to black, then message, test log and cards. */
+#ending {
+  position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity 2s linear;
+  display: flex; align-items: center; justify-content: center; flex-direction: column;
+  color: #ddd; font: 18px/1.5 "Courier New", Courier, monospace; cursor: pointer;
+}
+#ending.hidden { display: none; }
+#ending.black { opacity: 1; }
+#ending .screen { max-width: min(720px, 84vw); text-align: center; }
+#ending .en { color: #9a9a92; font-size: 15px; margin-top: 6px; }
+#ending .message .ru { font-size: 24px; }
+#ending table { margin: 18px auto 0; font-size: 13px; text-align: left; border-collapse: collapse; }
+#ending td { padding: 4px 12px; border-top: 1px solid #333; vertical-align: top; }
+#ending small { color: #888; }
+#ending .keys { position: absolute; bottom: 24px; font-size: 12px; color: #666; }

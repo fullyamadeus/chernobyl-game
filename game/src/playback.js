@@ -1,5 +1,7 @@
 // Maps real seconds to sim seconds using timeline.schedule. Stops at tEnd (end of main).
 // speed multiplies real time (debug only); skipSegment jumps to the next segment start.
+// rate (sim s per real s) overrides the schedule while set (decision scene, early AZ-5);
+// null returns to the schedule.
 
 export function makePlayback(schedule, tEnd = Infinity) {
   let acc = 0;
@@ -9,7 +11,7 @@ export function makePlayback(schedule, tEnd = Infinity) {
     return seg;
   });
   const realEnd = acc;
-  let real = 0, speed = 1;
+  let real = 0, speed = 1, rate = null;
 
   function simAt(r) {
     for (const s of segs) {
@@ -30,12 +32,19 @@ export function makePlayback(schedule, tEnd = Infinity) {
   }
 
   return {
-    advance(dt) { if (simAt(real) < tEnd) real = Math.min(realEnd, real + dt * speed); },
+    advance(dt) {
+      const t = simAt(real);
+      if (t >= tEnd) return;
+      if (rate === null) real = Math.min(realEnd, real + dt * speed);
+      else real = realAt(Math.min(tEnd, t + dt * speed * rate));
+    },
     seek(simT) { real = realAt(simT); },
     skipSegment() {
       const next = segs.find(s => s.realStart > real);
       if (next) real = next.realStart;
     },
+    get rate() { return rate; },
+    set rate(v) { rate = v; },
     get speed() { return speed; },
     set speed(v) { speed = v; },
     get real() { return real; },

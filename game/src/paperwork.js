@@ -23,6 +23,8 @@ export function makePaperwork({ scene, interact, props, skalaScreen, times, samp
   return {
     tasks,
     journal,
+    hud,
+    docs,
     update(simT, realNow, dt) {
       tasks.update(simT, realNow);
       hud.update(realNow * 1000);

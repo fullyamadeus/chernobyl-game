@@ -1,6 +1,7 @@
 // Entry: renderer, scene, data loading, main loop.
 // URL params: ?t=<sim seconds> start time; ?debug=1 shows sim time/segment and enables
-// debug keys (N next segment, ] speed x10, [ speed x1).
+// debug keys (N next segment, ] speed x10, [ speed x1). ?debug=seq also jumps to 00:27 with
+// hidden-sequence steps S1–S2 done.
 import * as THREE from 'three';
 import { loadTimeline, makeSampler } from './timeline.js';
 import { makePlayback } from './playback.js';
@@ -22,6 +23,9 @@ import { makeEventLog } from './eventlog.js';
 import { makeInteract } from './interact.js';
 import { makeTension } from './tension.js';
 import { makePaperwork } from './paperwork.js';
+import { makeScenarios } from './story/scenarios.js';
+import { makeStory } from './story/story.js';
+import { ui } from './ui.js';
 
 const params = new URLSearchParams(location.search);
 const overlay = document.getElementById('overlay');
@@ -43,7 +47,7 @@ addEventListener('resize', () => {
 });
 
 const colliders = buildRoom(scene);
-const { meter, readout, chart } = buildSiurDesk(scene, colliders);
+const { meter, readout, chart, az5 } = buildSiurDesk(scene, colliders);
 const props = buildProps(scene, colliders);
 const clock = makeClock();
 const cp = onArc(-1, 0.27);
@@ -76,7 +80,9 @@ const data = await loadTimeline().catch((e) => {
   overlayText.textContent = `Could not load data/timeline.json\n${e.message}`;
   throw e;
 });
-const sample = makeSampler(data.main);
+const mainSample = makeSampler(data.main);
+const scenarios = makeScenarios(data.scenarios, mainSample);
+const sample = scenarios.sample;     // main, or the early-AZ-5 scenario after the player's press
 if (!data.main.pumps) {
   overlayText.textContent = 'timeline.json has no pump counts: run python sim/export_timeline.py';
   throw new Error('timeline.json is out of date');
@@ -97,11 +103,18 @@ const paperwork = makePaperwork({
   scene, interact, props, skalaScreen: skala.mesh, times: data.meta.times, sample, clockStart,
   getT: () => playback.time,
 });
+const story = makeStory({ scene, interact, props, az5Meshes: az5, data, scenarios, playback,
+  events, tension, paperwork });
 let jumped = false;
 if (params.has('t')) { playback.seek(parseFloat(params.get('t')) || 0); jumped = true; }
+if (params.get('debug') === 'seq') {
+  playback.seek(77 * 60);            // 00:27
+  story.sequence.skipTo('S3');
+  jumped = true;
+}
 if (params.has('debug')) {
   makeDebugKeys(playback, () => { jumped = true; });
-  window.dbg = { scene, renderer, camera, playback, paperwork };   // for automated checks
+  window.dbg = { scene, renderer, camera, playback, paperwork, story, controls, sample, az5 };   // for automated checks
 }
 
 const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD move · Shift walk faster · Mouse look · Esc pause\n' +
@@ -110,6 +123,7 @@ overlayText.textContent = START_TEXT;
 overlay.addEventListener('click', () => controls.plc.lock());
 controls.plc.addEventListener('lock', () => overlay.classList.add('hidden'));
 controls.plc.addEventListener('unlock', () => {
+  if (ui.mode === 'ending') return;
   paperwork.journal.close();
   overlayText.textContent = 'Paused\n\nClick to resume';
   overlay.classList.remove('hidden');
@@ -136,18 +150,20 @@ function updateDisplays(now) {
 }
 
 const DISPLAY_DT = 0.1;  // redraw canvases at 10 fps
-let last = performance.now(), sinceDisplay = DISPLAY_DT;
+let last = performance.now(), sinceDisplay = DISPLAY_DT, playReal = 0;   // playReal: unpaused s
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (controls.plc.isLocked) {
     controls.update(dt);
     playback.advance(dt);
+    playReal += dt;
   }
   events.update(playback.time, jumped);
   jumped = false;
   interact.update(controls.plc.isLocked);
   paperwork.update(playback.time, now / 1000, dt);
+  story.update(playback.time, playReal, playback.finished);
   sinceDisplay += dt;
   if (sinceDisplay >= DISPLAY_DT) { sinceDisplay = 0; updateDisplays(now); }
   renderer.render(scene, camera);

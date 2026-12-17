@@ -1,7 +1,7 @@
 // Room props: mugs, logbooks, test program, clipboards, phones, chairs, cable trays,
 // panel number plates, floor scuffs and the corridor door. All static props merge into
-// one mesh (one draw call); scuffs are a second, transparent mesh; the door is a third
-// so it can rattle later (call door.updateMatrix() after moving it). The test program,
+// one mesh (one draw call); scuffs are a second, transparent mesh; the door leaf is a third
+// so it can rattle and swing (set door.matrix; its frame is static). The test program,
 // the SKALA printout and the phone lamp are separate meshes so tasks can hide/show them.
 // `spots` are boxes ({ matrix, size }) where E can be used; see hotspots.js.
 import * as THREE from 'three';
@@ -90,12 +90,19 @@ function panelPlates(k) {
   }
 }
 
-// Corridor door in the back wall (local +z faces into the room).
-function door(k) {
-  const f = m4(8, 0, ROOM.d / 2, Math.PI);
-  k.box(f, [1.2, 2.2, 0.06], 0x5a4430, [0, 0, 0.03], { faces: { 4: 'wood' } });
+// Corridor door in the back wall (local +z faces into the room). Hinge at local x -0.6.
+export const DOOR = { x: 8, z: ROOM.d / 2, w: 1.2, h: 2.2, hingeX: 8.6 };
+const doorFrameM = () => m4(DOOR.x, 0, DOOR.z, Math.PI);
+
+function doorFrame(k) {
+  const f = doorFrameM();
   for (const x of [-0.64, 0.64]) k.box(f, [0.08, 2.28, 0.1], 0x4a4a40, [x, 0, 0.05]);
   k.box(f, [1.36, 0.08, 0.1], 0x4a4a40, [0, 2.2, 0.05]);
+}
+
+function doorLeaf(k) {
+  const f = doorFrameM();
+  k.box(f, [1.2, 2.2, 0.06], 0x5a4430, [0, 0, 0.03], { faces: { 4: 'wood' } });
   k.box(f, [0.34, 0.44, 0.012], 0x2a2a26, [0, 1.38, 0.062]);                  // window frame
   k.box(f, [0.28, 0.38, 0.012], 0xffffff, [0, 1.41, 0.066], { faces: { 4: 'glass' } });
   k.box(f, [1.1, 0.22, 0.004], STEEL, [0, 0.02, 0.062]);                       // kick plate
@@ -169,6 +176,12 @@ export function buildProps(scene, colliders) {
   k.box(sup, [0.12, 0.05, 0.004], 0x1e1e1c, [-0.33, 0.77, -0.309]);
   k.box(sup, [0.03, 0.02, 0.03], 0xc02010, [-0.235, 0.84, -0.36]);
   spot('intercom', sup, [-0.3, 0.75, -0.38], [0.24, 0.12, 0.16]);
+  // Shift operations logbook (hidden sequence S3) and the line keys by the black phone (S4).
+  openLogbook(k, sup, [-0.75, 0.75, 0.2, -0.1]);
+  spot('opslog', sup, [-0.75, 0.75, 0.2, -0.1], [0.43, 0.03, 0.3]);
+  k.box(sup, [0.16, 0.025, 0.06], 0x262624, [-0.62, 0.75, -0.2, 0.08]);
+  for (const x of [-0.05, 0, 0.05]) k.box(sup, [0.03, 0.012, 0.03], 0xd8c8a0, [-0.62 + x, 0.775, -0.2, 0.08]);
+  spot('ministry', sup, [-0.62, 0.75, -0.2, 0.08], [0.17, 0.05, 0.07]);
   spot('deliver', sup, [0, 0.75, 0], [2.4, 0.12, 1.1]);
   // Small steel table at the end of the SKALA cabinets.
   const skala = m4(11.95, 0, 2.65);
@@ -204,6 +217,7 @@ export function buildProps(scene, colliders) {
   cableTray(k, m4(-11.7, 3.45, -0.15, Math.PI / 2), 5.7, 3.45);
 
   panelPlates(k);
+  doorFrame(k);
   batch.build(scene);
 
   const scuffMat = new THREE.MeshLambertMaterial({
@@ -213,7 +227,7 @@ export function buildProps(scene, colliders) {
   scuffs(batch, scuffMat);
   batch.build(scene);
 
-  door(k);
+  doorLeaf(k);
   const [doorMesh] = batch.build(scene);
   testProgram(k, sup, [0, 0.75, 0.2, 0.08]);
   const [program] = batch.build(scene);

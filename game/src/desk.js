@@ -43,11 +43,11 @@ export function buildSiurDesk(scene, colliders) {
   part(g, new THREE.BoxGeometry(W, 0.7, 0.2), cream, 0, 1.35, -0.35);         // riser
   keys(g, dark);
 
-  // AZ-5: red button under a clear cover (interaction comes in milestone 3).
+  // AZ-5: red button under a clear cover (interaction in az5.js).
   const red = new THREE.MeshLambertMaterial({ color: 0xc01810 });
-  part(g, new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), red, 1.35, 0.98, -0.05, 0.6);
+  const az5Button = part(g, new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), red, 1.35, 0.98, -0.05, 0.6);
   const cover = new THREE.MeshLambertMaterial({ color: 0xdde8ee, transparent: true, opacity: 0.35 });
-  part(g, new THREE.BoxGeometry(0.11, 0.06, 0.11), cover, 1.35, 1.0, -0.05, 0.6);
+  const az5Cover = part(g, new THREE.BoxGeometry(0.11, 0.06, 0.11), cover, 1.35, 1.0, -0.05, 0.6);
 
   // Power meter on the riser face.
   const meter = makePowerMeter();
@@ -65,5 +65,5 @@ export function buildSiurDesk(scene, colliders) {
   g.rotation.y = p.rotY;
   scene.add(g);
   colliders.push({ x: p.x, z: p.z, rot: p.rotY, hw: W / 2, hd: 0.5 });
-  return { meter, readout, chart };
+  return { meter, readout, chart, az5: { button: az5Button, cover: az5Cover } };
 }

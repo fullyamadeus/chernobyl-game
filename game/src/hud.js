@@ -1,4 +1,5 @@
 // Subtitles at the bottom of the screen (phone, intercom, task notices). Real-time duration.
+// An empty `en` shows one line only (lines already in the current log language).
 export function makeHud(el) {
   let until = 0;
   return {
@@ -6,7 +7,8 @@ export function makeHud(el) {
       el.replaceChildren();
       const a = document.createElement('div'); a.textContent = ru;
       const b = document.createElement('div'); b.textContent = en; b.className = 'sub-en';
-      el.append(a, b);
+      el.append(a);
+      if (en) el.append(b);
       el.classList.remove('hidden');
       until = performance.now() + seconds * 1000;
     },

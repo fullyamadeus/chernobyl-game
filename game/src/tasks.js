@@ -1,34 +1,38 @@
 // Task logic (DESIGN §11): optional, no fail state, never touches the timeline.
 // Status per task: upcoming → active → done | wrong (reading off by > 5 %) | missed.
 // Phone tasks go ringing → relay → done. The test log of readings is kept for the ending.
+// hooks.phone() returning true takes the red phone's E first; hooks.ringing() lights its lamp
+// (decision scene, story/decision.js).
 import * as THREE from 'three';
 import { taskDefs } from './taskdefs.js';
 import { TEST_PROGRAM, printoutDoc } from './documents.js';
 import { clockString } from './clock.js';
 import { mountAt } from './display.js';
 import { DESKS } from './layout.js';
+import { parseReading, readingOk } from './reading.js';
 
 export function makeTasks({ times, sample, clockStart, scene, interact, hud, docs, props }) {
   const tasks = taskDefs(times).map((d) => ({ ...d, status: 'upcoming', stage: null }));
   const byId = Object.fromEntries(tasks.map((t) => [t.id, t]));
   const testLog = [];
   let t = 0, carrying = false, printoutTaken = false;
+  const hooks = { phone: null, ringing: null };
 
   const isActive = (task) => task.status === 'active';
   const finish = (task, status = 'done') => { if (isActive(task)) task.status = status; };
   const say = (ru, en, s) => hud.say({ ru, en }, s);
 
-  // 1. Test program on the shift supervisor desk.
+  // 1. Test program on the shift supervisor desk. It stays there so it can be read again.
   interact.addSpot(props.spots.program, TEST_PROGRAM.label, () => {
-    props.program.visible = false;
     finish(byId.program);
     docs.open(TEST_PROGRAM);
-  }, () => props.program.visible);
+  });
 
   // Phone calls and the intercom.
   const ringing = () => tasks.find((x) => x.kind === 'phone' && isActive(x) && x.stage === 'ringing');
   const relaying = () => tasks.find((x) => x.kind === 'phone' && isActive(x) && x.stage === 'relay');
   interact.addSpot(props.spots.phone, { ru: 'Телефон', en: 'Phone' }, () => {
+    if (hooks.phone && hooks.phone()) return;
     const call = ringing();
     if (!call) return say('Гудок.', 'Dial tone.', 2);
     call.stage = 'relay';
@@ -69,10 +73,10 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
 
   function submitReading(text) {
     const task = tasks.find((x) => x.kind === 'reading' && isActive(x));
-    const typed = parseFloat(text.replace(',', '.'));
-    if (!task || !Number.isFinite(typed)) return false;
+    const typed = parseReading(text);
+    if (!task || typed === null) return false;
     const actual = sample(task.field, t);
-    const ok = Math.abs(typed - actual) <= 0.05 * Math.max(Math.abs(actual), 1);
+    const ok = readingOk(typed, actual);
     testLog.push({ id: task.id, field: task.field, title: task.title, typed, actual, ok,
       clock: clockString(clockStart + t) });
     finish(task, ok ? 'done' : 'wrong');
@@ -82,6 +86,7 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
   return {
     tasks,
     testLog,
+    hooks,
     get carrying() { return carrying; },
     activeReading: () => tasks.find((x) => x.kind === 'reading' && isActive(x)),
     submitReading,
@@ -103,7 +108,7 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
         hud.say({ ru: `Задание: ${fresh.title.ru} [J]`, en: `Task: ${fresh.title.en} [J]` }, 5);
       }
       if (t >= times.orm_printout && !printoutTaken) props.printout.visible = true;
-      const ring = ringing() && Math.floor(realNow * 4) % 2 === 0;
+      const ring = (ringing() || (hooks.ringing && hooks.ringing())) && Math.floor(realNow * 4) % 2 === 0;
       props.phoneLamp.material.color.setHex(ring ? 0xff3020 : 0x3a1010);
     },
   };

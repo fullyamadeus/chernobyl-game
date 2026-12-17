@@ -166,6 +166,32 @@ export const TEST_PROGRAM = {
   },
 };
 
+// Last page of the test program (hidden sequence, step S1). Historical: the program was not
+// approved by the reactor's chief designer or the state regulator.
+TEST_PROGRAM.next = {
+  label: TEST_PROGRAM.label,
+  ru: {
+    org: ORG.ru, title: 'СОГЛАСОВАНИЯ', meta: 'к программе испытаний ТГ-8 · стр. 2',
+    body: `Главный инженер ЧАЭС:
+* /подпись/
+Главный конструктор реактора (НИКИЭТ):
+________________________
+Госатомэнергонадзор СССР:
+________________________`,
+    sign: '', stamp: '',
+  },
+  en: {
+    org: ORG.en, title: 'APPROVALS', meta: 'for the turbine 8 test program · page 2',
+    body: `Chief engineer of the plant:
+* /signed/
+Chief designer of the reactor (NIKIET):
+________________________
+USSR State Nuclear Power Inspectorate:
+________________________`,
+    sign: '', stamp: '',
+  },
+};
+
 export function printoutDoc(orm, clock) {
   const body = (l) => `${l === 'ru' ? 'ПРОГРАММА ПРИЗМА · РАСЧЁТ ЗАПАСА РЕАКТИВНОСТИ' : 'PRIZMA PROGRAM · REACTIVITY MARGIN'}
 
