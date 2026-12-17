@@ -253,18 +253,23 @@ Events:
   the ventilation stops and only a ringing tone remains.
 
 Music (local only, not in git):
-- Files in `game/audio/music/`, which is in .gitignore: `radio.mp3`
-  (Тёмная ночь), `end_historical.mp3` (Molchat Doma, Судно), `end_silence.mp3`
-  (Molchat Doma, Клетка), `end_saved.mp3` (the player's choice). A missing file
-  is skipped silently.
+- Files in `game/audio/music/`, which is in .gitignore: `end_historical.mp3`
+  (Molchat Doma, Судно), `end_silence.mp3` (Molchat Doma, Клетка),
+  `end_saved.mp3` (the player's choice), each ~30 s; radio songs in
+  `game/audio/music/radio/` as `radio1.mp3`, `radio2.mp3`, … numbered without
+  gaps (the game probes upward and stops at the first missing number). A
+  missing file is skipped silently.
 - These songs are copyrighted and for private play only. Before any public
   release, replace them with licensed or CC0 music.
-- Radio on a desk: E toggles it, with a short burst of static first. Positional,
-  small-speaker filter, quieter under phone voices, stops at the explosion
-  (power fails).
-- Ending songs start with the fade to black and play under the message, test
-  log and cards; they fade out on restart. Streamed through a media element,
-  not decoded into memory.
+- Radio on a desk with two controls: a power knob (on/off) and a "next" button.
+  Songs play in shuffled order without repeats, each from the start; when one
+  ends the next plays; after the last, reshuffle. A short burst of static on
+  power-on and on "next". Positional, small-speaker filter, quieter while a
+  phone rings or a call plays, pauses with the game, stops at the explosion
+  (power fails) and fades out with the fade to black.
+- Ending songs start with the fade to black and play once under the message,
+  test log and cards; silence after. They fade out on restart. Streamed
+  through a media element, not decoded into memory.
 
 Voices:
 - Phone and intercom lines are generated with Piper (offline text-to-speech,
