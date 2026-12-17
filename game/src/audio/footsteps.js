@@ -3,7 +3,7 @@
 // alternating left/right pan. Non-positional, sfx bus.
 import { FOOTSTEPS } from './sounds.js';
 
-export const STEP_M = 0.6;
+export const STEP_M = 1.2;
 const RATE_VAR = 0.05, PAN = 0.12, GAIN = 0.45, TELEPORT = 1;
 
 export function makeFootsteps(ctx, samples, bus) {
