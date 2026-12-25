@@ -6,8 +6,6 @@
 const warned = new Set();
 const tracks = new Set();
 
-export const exists = (url) => fetch(url, { method: 'HEAD' }).then((r) => r.ok, () => false);
-
 // One element, played into `out`. play(url) starts it from the beginning; onEnded(fn).
 export function makeTrack(ctx, out) {
   const el = new Audio();

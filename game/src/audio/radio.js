@@ -1,14 +1,15 @@
-// Desk radio (DESIGN §7 "Music"). Songs game/audio/music/radio/radio1.mp3, radio2.mp3, … are
-// found by probing upward until the first missing number; none means static only.
+// Desk radio (DESIGN §7 "Music"). Songs game/audio/music/radio/radio1.mp3 … radio<SONG_COUNT>.mp3:
+// after adding or removing songs, update SONG_COUNT. 0 means static only.
 // power(): on = static burst, then the current song from its start; off = stop.
 // next(): only while on: static burst, then the next song from its start.
 // Shuffled order without repeats; a finished song moves on; after the last, reshuffle (the new
 // list never starts with the song just played). Positional, small-speaker filter, ducked via
 // duck (music.js). powerDown(t): dead at ctx time t. fadeOut(s): for the ending fade.
-import { makeTrack, exists, makeDucker } from './music.js';
+import { makeTrack, makeDucker } from './music.js';
 import { noiseSource } from './synth.js';
 
-const DIR = 'audio/music/radio/', MAX_SONGS = 99;
+const DIR = 'audio/music/radio/';
+const SONG_COUNT = 6;               // <- number of radioN.mp3 files
 export const SPEAKER_LOW = 200, SPEAKER_HIGH = 4000, DRIVE = 2.5;    // band-pass Hz, saturation
 // Half the level up close (-6 dB), same level from ~4 m on: lower gain, larger refDistance.
 const SONG_GAIN = 0.3, STATIC_GAIN = 0.15, STATIC_IDLE = 0.04, STATIC_S = 0.4, REF_DISTANCE = 4;
@@ -44,11 +45,8 @@ export function makeRadio(engine, ctx, at, onChange = () => {}) {
   hiss.connect(staticGain);
   hiss.start();
 
-  let songs = [], order = [], pos = 0, on = false, dead = false, pending = null;
-  (async () => {
-    for (let i = 1; i <= MAX_SONGS && await exists(`${DIR}radio${i}.mp3`); i++) songs.push(`${DIR}radio${i}.mp3`);
-    order = shuffle(songs);
-  })();
+  const songs = Array.from({ length: SONG_COUNT }, (_, i) => `${DIR}radio${i + 1}.mp3`);
+  let order = shuffle(songs), pos = 0, on = false, dead = false, pending = null;
 
   function burst() {
     const t = ctx.currentTime, g = staticGain.gain;
