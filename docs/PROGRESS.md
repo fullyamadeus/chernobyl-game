@@ -60,6 +60,11 @@
   lock.js retries the pointer lock (Chrome refuses it for ~1 s after Esc). ?debug=1 / ?debug=seq skip the
   menu but keep "click to start" (the browser needs a click for the pointer and audio). Checked headless
   (Playwright): start, pause, menu, start again; historical and saved endings → menu → start; debug URLs.
+- Menu sound (25 Dec): "press any key" start screen (ui/menu.js 'start'), shown only if the AudioContext, now
+  built at page load, isn't running after 400 ms. Room tone fades in over 1.5 s and carries on into the game
+  (same nodes). Cues menu.move / menu.select / menu.off in sounds.js; M mutes in the main menu. The pause
+  menu is silent (its context is suspended). Checked headless (Playwright): cue counts, start, pause, back
+  to the menu, debug URLs.
 
 ## Next
 - Milestone 4d part 1: sandbox model in Python, JS port, parity test (§17).
@@ -79,6 +84,8 @@
 - No intro yet; playback starts at 23:10 when the pointer locks after the menu.
 - Menu: real Esc key and the quick Esc → Resume retry not checked in a real browser (headless Chromium
   ignores Esc for pointer lock); not run on the i3 yet.
+- Menu sounds: levels set without listening; the start screen ignores Esc (Chrome doesn't count it as input).
+  The mute is not kept when returning to the menu (page load).
 - Sandbox trip limits, rod speed, fault timing and dry-out values are untuned design choices (§17).
 - Safe early-AZ-5 scenarios still log a boom-level "PROMPT CRITICAL" event (e.g. press at 00:32), so
   annunciators blink at boom rate in the saved ending. Comes from the sim; decide whether to retune.
