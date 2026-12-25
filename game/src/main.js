@@ -1,7 +1,7 @@
-// Entry: renderer, scene, data loading, main loop.
-// URL params: ?t=<sim seconds> start time; ?debug=1 shows sim time/segment and enables
-// debug keys (N next segment, ] speed x10, [ speed x1). ?debug=seq also jumps to 00:27 with
-// hidden-sequence steps S1–S2 done.
+// Entry: renderer, scene, data loading, main menu, main loop.
+// URL params: ?t=<sim seconds> start time; ?debug=1 skips the menu (click to start), shows sim
+// time/segment and enables debug keys (N next segment, ] speed x10, [ speed x1). ?debug=seq
+// also jumps to 00:27 with hidden-sequence steps S1–S2 done.
 import * as THREE from 'three';
 import { loadTimeline, makeSampler } from './timeline.js';
 import { makePlayback } from './playback.js';
@@ -28,6 +28,8 @@ import { makeStory } from './story/story.js';
 import { ui } from './ui.js';
 import { makeAudio } from './audio/audio.js';
 import { cues } from './cues.js';
+import { makeMenu } from './ui/menu.js';
+import { makeLock } from './lock.js';
 
 const params = new URLSearchParams(location.search);
 const overlay = document.getElementById('overlay');
@@ -132,15 +134,50 @@ if (params.has('debug')) {
 
 const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD move · Shift walk faster · Mouse look · Esc pause\n' +
   'E use · J job sheet · Tab event log · L RU/EN';
-overlayText.textContent = START_TEXT;
-overlay.addEventListener('click', () => { audio.start(); controls.plc.lock(); });
-controls.plc.addEventListener('lock', () => overlay.classList.add('hidden'));
+// Every mode starts here (DESIGN §16). State is as built at page load; the menu is only ever
+// reached by a page load (toMenu in ui/menu.js), so nothing carries over between runs.
+const MODES = {
+  night: () => { audio.start(); lock.request(); },
+};
+let running = false;                 // false until a mode has the pointer: only the menu is shown
+function startMode(id) { if (MODES[id]) MODES[id](); }
+
+const lock = makeLock(controls.plc, () => audio.engine.suspend());
+const menu = makeMenu(document.getElementById('menu'),
+  { onStart: startMode, onResume: () => lock.request() });
+controls.plc.addEventListener('lock', () => {
+  running = true;
+  overlay.classList.add('hidden');
+  menu.close();
+});
 controls.plc.addEventListener('unlock', () => {
   if (ui.mode === 'ending') return;
   paperwork.journal.close();
-  overlayText.textContent = 'Paused\n\nClick to resume';
-  overlay.classList.remove('hidden');
+  menu.open('pause');
 });
+if (params.has('debug')) {
+  running = true;
+  overlayText.textContent = START_TEXT;
+  overlay.addEventListener('click', () => startMode('night'));
+} else {
+  overlay.classList.add('hidden');
+  menu.open('main');
+}
+
+// Behind the main menu: the room from one fixed camera, rendered once (again after a resize).
+const menuCamera = new THREE.PerspectiveCamera(60, camera.aspect, 0.05, 60);
+menuCamera.position.set(4.5, 2.1, 4.2);
+menuCamera.lookAt(-3.5, 1.3, -4);
+let menuDirty = true;
+addEventListener('resize', () => { menuDirty = true; });
+function renderMenuRoom(now) {
+  if (!menuDirty) return;
+  menuDirty = false;
+  menuCamera.aspect = camera.aspect;
+  menuCamera.updateProjectionMatrix();
+  updateDisplays(now);
+  renderer.render(scene, menuCamera);
+}
 
 const FIELDS = ['P', 'setp', 'rho', 'period', 'orm', 'depth', 'xe', 'void', 'tfmax',
   'spec_fast', 'spec_epi', 'spec_th', 'flow', 'patm', 'pumps', 'pumps_coast'];
@@ -168,6 +205,7 @@ let last = performance.now(), sinceDisplay = DISPLAY_DT, playReal = 0;   // play
 renderer.setAnimationLoop((now) => {
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
+  if (!running) { renderMenuRoom(now); return; }
   if (controls.plc.isLocked) {
     controls.update(dt);
     playback.advance(dt);
