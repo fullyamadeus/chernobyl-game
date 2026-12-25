@@ -49,9 +49,25 @@
   answered on the phone or falling back to the intercom after 20 s; 10 s at 4×, 1× from the first
   ring until call 2 ends, 10 s gap, then 4×. AZ-5 unlocks only after call 2. Checked headless
   (Playwright, S4 at 00:29): answered → saved ending; ignored → intercom, silence ending.
+- Design update (25 Dec): main menu (§16) and sandbox mode (§17); milestones 4c–4e added, 4b postponed (§9).
+  Sandbox physics checked in a throwaway JS prototype (not in the repo): matches the Python night
+  (ORM 6.6 at 01:22:30, fuel melts 4.05 s after AZ-5), ~9 µs per step on a desktop-class CPU.
+- Milestone 4c (25 Dec): main menu (ui/menu.js; text in ui/menupages.js, pixel canvas in ui/pixelscreen.js)
+  over the room from a fixed camera, rendered once, not per frame. Controls and Credits pages (CREDITS.md
+  through a symlink in game/), sandbox greyed out, Esc pause screen (Resume / Main menu), last ending
+  screen → menu. Reset = page load: toMenu() reloads without URL parameters, so every run starts from
+  freshly built state; the diary stays in localStorage. Modes start through startMode(id) in main.js.
+  lock.js retries the pointer lock (Chrome refuses it for ~1 s after Esc). ?debug=1 / ?debug=seq skip the
+  menu but keep "click to start" (the browser needs a click for the pointer and audio). Checked headless
+  (Playwright): start, pause, menu, start again; historical and saved endings → menu → start; debug URLs.
 
 ## Next
-- Milestone 4b: figures (§13), incl. the two agents via onSavedDoorOpen().
+- Milestone 4d part 1: sandbox model in Python, JS port, parity test (§17).
+- Milestone 4d part 2: sandbox controls and live displays.
+- Milestone 4d part 3: orders, rounds, faults, meltdown, incident report.
+- Milestone 4e: sandbox plant side.
+- Postponed: milestone 4b, figures (§13), incl. the two agents via onSavedDoorOpen().
+- Before 4d: CLAUDE.md still says the game only plays back timeline.json; add the sandbox exception.
 
 
 ## Known issues
@@ -60,7 +76,10 @@
 - Phone call times and messages (23:12, 00:05, 01:10) and reading windows are design choices, untuned.
 - Diary entries are per browser and per address (localhost vs 127.0.0.1 differ); no file export.
 - Export: run with OPENBLAS_NUM_THREADS=1, otherwise 8 workers x 8 BLAS threads thrash (~9 min when set).
-- No intro yet; playback starts at 23:10 when the pointer locks.
+- No intro yet; playback starts at 23:10 when the pointer locks after the menu.
+- Menu: real Esc key and the quick Esc → Resume retry not checked in a real browser (headless Chromium
+  ignores Esc for pointer lock); not run on the i3 yet.
+- Sandbox trip limits, rod speed, fault timing and dry-out values are untuned design choices (§17).
 - Safe early-AZ-5 scenarios still log a boom-level "PROMPT CRITICAL" event (e.g. press at 00:32), so
   annunciators blink at boom rate in the saved ending. Comes from the sim; decide whether to retune.
 - Untuned: S3 accepts P within ±5 % over the last 90 sim s; DECISION_RATE 4; ¼× then 1× after an
