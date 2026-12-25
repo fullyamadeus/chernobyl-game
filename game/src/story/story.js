@@ -28,7 +28,7 @@ export function makeStory({ scene, interact, props, az5Meshes, data, scenarios, 
     getT: t, onCorrect: (at) => seq.use('opslog-power', at) });
   makeMinistryLine({ interact, hud, spot: props.spots.ministry, onPress: () => seq.use('ministry', t()) });
 
-  const decision = makeDecision({ playback, tension, hud });
+  const decision = makeDecision({ playback, tension });
   seq.onStep((id) => { if (id === 'S4') decision.start(now); });
   tasks.hooks.phone = () => decision.pickUp();
   tasks.hooks.ringing = () => decision.ringing;

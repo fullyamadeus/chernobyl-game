@@ -28,13 +28,15 @@ canvas { display: block; }
 #log .log-warn { color: #e8c050; }
 #log .log-alarm { color: #ff6a50; }
 #log .log-boom { color: #ff3020; font-weight: bold; }
-#subtitle {
-  position: fixed; left: 50%; bottom: 12%; transform: translateX(-50%); max-width: 70%;
+/* Notices (hud.js) sit above the voice subtitles (ui/subtitles.js). */
+#subtitle, #voicesub {
+  position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%); max-width: 70%;
   text-align: center; font: 15px monospace; color: #f0f0e0; text-shadow: 0 0 4px #000, 0 0 2px #000;
   pointer-events: none;
 }
-#subtitle .sub-en { font-size: 12px; color: #b8bcb0; }
-#subtitle.hidden, #doc.hidden, #jobsheet.hidden, #journal.hidden { display: none; }
+#voicesub { bottom: 6%; }
+#subtitle .sub-en, #voicesub .sub-en { font-size: 12px; color: #b8bcb0; margin-top: 3px; }
+#voicesub.hidden, #subtitle.hidden, #doc.hidden, #jobsheet.hidden, #journal.hidden { display: none; }
 
 /* Documents: a typed sheet in the centre, the room visible around it. */
 #doc { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }

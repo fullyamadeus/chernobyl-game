@@ -1,5 +1,5 @@
-// Subtitles at the bottom of the screen (phone, intercom, task notices). Real-time duration.
-// An empty `en` shows one line only (lines already in the current log language).
+// Notices above the voice subtitles (task notices, short replies). Real-time duration.
+// RU line with the EN line under it; an empty `en` shows one line only.
 export function makeHud(el) {
   let until = 0;
   return {

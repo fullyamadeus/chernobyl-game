@@ -1,0 +1,62 @@
+{
+ "akimov_az5": {
+  "hash": "33d2cf3cd75d9de0",
+  "wav": "8acbc86ed08f01f9"
+ },
+ "call1": {
+  "hash": "521017b8442470cc",
+  "wav": "c879df2653e1580d"
+ },
+ "call1_ic": {
+  "hash": "ecd5cd8fc0b8aaf9",
+  "wav": "12c62d3227f86676"
+ },
+ "call2": {
+  "hash": "db2426dfa1d59d11",
+  "wav": "094012cb895c649d"
+ },
+ "call2_ic": {
+  "hash": "925f2651f853af07",
+  "wav": "87c945104db63e4c"
+ },
+ "call3": {
+  "hash": "0895de1ecfaa8903",
+  "wav": "62f2a643249e2716"
+ },
+ "call3_ic": {
+  "hash": "c1e9c09499453bc7",
+  "wav": "83f8963404cd8e56"
+ },
+ "decision1": {
+  "hash": "381620d410bc1d64",
+  "wav": "b62a05569e98f519"
+ },
+ "decision1_ic": {
+  "hash": "fae7a1871cf05214",
+  "wav": "63c750bf198d16a6"
+ },
+ "decision2": {
+  "hash": "857d8a704b46f306",
+  "wav": "3d7384f46a35a883"
+ },
+ "decision2_ic": {
+  "hash": "0b782640efdde9e7",
+  "wav": "9036b0614fb97d4d"
+ },
+ "ministry_ack": {
+  "hash": "f8ce29f47bd6be6f",
+  "wav": "0c591d9eeb4c6a67"
+ },
+ "ministry_ack_ic": {
+  "hash": "2ba3c0e127397c74",
+  "wav": "4be4064713331d3b"
+ },
+ "ministry_hello": {
+  "hash": "94a2377f3b7466cb",
+  "wav": "abd3993f56982aa2"
+ },
+ "ministry_hello_ic": {
+  "hash": "744ecb8267c709b8",
+  "wav": "b83af526f1b05c15"
+ }
+}

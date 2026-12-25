@@ -1,7 +1,8 @@
 // AZ-5 button under a sealed cover on the SIUR desk (DESIGN §5). Locked unless canUnlock():
 // E then only says "not your desk". Unlocked: first E breaks the seal and lifts the cover,
 // second E presses (onPress). The cover drops back when canUnlock() turns false.
-// historical(): Akimov's press at 01:23:40, if the player never pressed.
+// historical(): Akimov's press at 01:23:40, if the player never pressed («Нажимаю АЗ-5!» on
+// the intercom).
 import * as THREE from 'three';
 import { cues } from './cues.js';
 
@@ -76,8 +77,7 @@ export function makeAz5({ interact, hud, meshes, canUnlock, onPress }) {
     historical() {
       if (state === 'pressed') return;
       press();
-      hud.say({ ru: 'Интерком: «АЗ-5!»', en: 'Intercom: "AZ-5!"' }, 4);
-      cues.emit('line', null, { seconds: 2 });
+      cues.say('akimov_az5', 'intercom');
     },
     update() {
       if (state === 'open' && !canUnlock()) { state = 'closed'; setCover(false); }

@@ -84,7 +84,9 @@ Controls: WASD + mouse, E = interact, Tab = event log overlay, L = log language
 (RU/EN), Esc = pause. Hover shows a small label (RU name + EN translation).
 
 Cosmetic (do not change the data):
-- Phones ring at events; picking up plays a short line (intercom style).
+- Phones ring at events; picking up plays the caller's voiced line on the handset
+  (section 7 "Voices"). Relaying a task call on the intercom plays the caller's
+  "БЩУ-4, …" variant over the ceiling speaker.
 - Lamp test button: all annunciator tiles light for 2 s.
 - Tear off the SKALA printout at 01:22:30: a paper sheet showing "ОЗР = 6.6".
 - Chart recorder paper scrolls with power.
@@ -111,7 +113,8 @@ The one real choice, **AZ-5**:
    events (same clock offset); fields the scenario lacks hold their main value
    at the press time. Tension follows section 12 (early AZ-5).
 5. If the player hasn't pressed AZ-5 by 01:23:40, Akimov presses it (historical):
-   the intercom says "АЗ-5!", the button goes down and the main timeline continues.
+   the intercom says «Нажимаю АЗ-5! / Pressing AZ-5!» (voiced), the button goes down
+   and the main timeline continues.
 
 Code: `game/src/az5.js` (button), `game/src/story/` (scenarios, sequence,
 decision, endings, door, and the S2–S4 props), wired in `story/story.js`.
@@ -169,8 +172,8 @@ Details:
 
 ### Decision scene (after S4)
 About 10 real s after S4 the supervisor phone rings. Picking up plays two
-lines in intercom text style, in the current log language. If it isn't
-answered within 20 real s, the lines play over the intercom.
+voiced lines on the handset (section 7 "Voices"). If it isn't answered within
+20 real s, their "БЩУ-4, …" variants play over the intercom.
 
 - First Department (fictional voice):
   RU «Товарищ, говорит первый отдел. Сорвёте испытание — это будет расценено
@@ -253,14 +256,12 @@ Events:
   the ventilation stops and only a ringing tone remains.
 
 Music (local only, not in git):
-- Files in `game/audio/music/`, which is in .gitignore: `end_historical.mp3`
+- Files in `game/audio/music/`: `end_historical.mp3`
   (Molchat Doma, Судно), `end_silence.mp3` (Molchat Doma, Клетка),
   `end_saved.mp3` (the player's choice), each ~30 s; radio songs in
   `game/audio/music/radio/` as `radio1.mp3`, `radio2.mp3`, … numbered without
   gaps (the game probes upward and stops at the first missing number). A
   missing file is skipped silently.
-- These songs are copyrighted and for private play only. Before any public
-  release, replace them with licensed or CC0 music.
 - Radio on a desk with two controls: a power knob (on/off) and a "next" button.
   Songs play in shuffled order without repeats, each from the start; when one
   ends the next plays; after the last, reshuffle. A short burst of static on
@@ -272,10 +273,31 @@ Music (local only, not in git):
   through a media element, not decoded into memory.
 
 Voices:
-- Phone and intercom lines are generated with Piper (offline text-to-speech,
-  Russian voices) from `game/audio/voice/lines.json`, one file per line, and
-  played through a telephone filter (band-pass ~300–3400 Hz, light distortion).
-  Subtitles follow the L setting. Any file can be replaced by a recording.
+- Every phone and intercom line is voiced in Russian. `game/audio/voice/lines.json`
+  is the only source of their text: one entry per line, `{id, speaker, ru, en, tts}`.
+  `ru`/`en` are the subtitles; `tts` is what Piper reads (same as `ru`, respelled or
+  stress-marked where Piper gets it wrong; empty = no audio, subtitles only, used for
+  the player's own words: the player never speaks).
+- Generated offline with Piper (`tools/gen_voices.py`, Russian voices denis, dmitri,
+  ruslan; one voice and a fixed pitch offset per speaker, slight per-line tempo
+  variation) into `game/audio/voice/<id>.wav`, mono 22.05 kHz, committed. Any wav can
+  be replaced by a real recording. Licences in CREDITS.md.
+- Every phone line has an intercom variant `<id>_ic`, its own file in the same voice,
+  prefixed «БЩУ-4, … / Control room, …». It plays when the player relays a task call on
+  the intercom and when an unanswered call falls back to the intercom.
+- Runtime effects in Web Audio (`game/src/audio/voice.js`), two chains:
+  - phone (handset, not positional): 8 kHz / 8-bit degradation, band 300–3400 Hz,
+    carbon-mic peak ~1.8 kHz, soft clip, slow gain wobble, line hiss and 50 Hz hum while
+    the line is open, rare crackles, pickup and hang-up clicks.
+  - intercom (positional ceiling speaker above the supervisor desk, louder): band
+    400–4000 Hz, metallic resonance ~1 kHz, hard clip, short room reverb, open/close
+    clicks with a burst of hiss.
+  Lines queue and never overlap; back-to-back lines on the same chain share one open
+  line. They duck the radio, pause with the game and stop at the explosion.
+- Subtitles (`game/src/ui/subtitles.js`): bottom centre, RU line with the EN line under
+  it, always both. Long lines are split by sentence, timed in proportion to length.
+  L affects only the event log and documents.
+- Debug (`?debug=1`): V plays the next line, through the phone then the intercom chain.
 - Character lines (e.g. "Не ваш пульт, товарищ") come with the figures in
   milestone 4b, positional.
 
@@ -379,7 +401,7 @@ not model output:
 - Behaviour by tension: 0 seated or standing, small idle moves; 1 more
   looking at panels; 2 walking between desks, leaning over the SIUR desk;
   3 fast moves and arms raised. Keep moves small so they don't look comic.
-- No speech animation; voices come through the intercom style text.
+- No speech animation; voices come through the phones and the intercom.
 - "Saved" ending: two agents in dark coats enter through the back door
   (section 6). Fictional, no names.
 

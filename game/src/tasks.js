@@ -1,6 +1,7 @@
 // Task logic (DESIGN §11): optional, no fail state, never touches the timeline.
 // Status per task: upcoming → active → done | wrong (reading off by > 5 %) | missed.
-// Phone tasks go ringing → relay → done. The test log of readings is kept for the ending.
+// Phone tasks go ringing → relay → done: the phone plays the call's voice line, the intercom
+// its "БЩУ-4, …" variant (audio/voice/lines.json). The test log is kept for the ending.
 // hooks.phone() returning true takes the red phone's E first; hooks.ringing() lights its lamp
 // (decision scene, story/decision.js).
 import * as THREE from 'three';
@@ -38,15 +39,13 @@ export function makeTasks({ times, sample, clockStart, scene, interact, hud, doc
     const call = ringing();
     if (!call) return say('Гудок.', 'Dial tone.', 2);
     call.stage = 'relay';
-    hud.say(call.call, 8);
-    cues.emit('line', null, { seconds: 8 });
+    cues.say(call.line, 'phone');
   });
   const intercom = interact.addSpot(props.spots.intercom, { ru: 'Интерком', en: 'Intercom' }, () => {
     cues.emit('button', intercom);
     const call = relaying();
     if (!call) return say('Интерком: в эфире тихо.', 'Intercom: nothing on the line.', 2);
-    hud.say(call.relay, 6);
-    cues.emit('line', null, { seconds: 6 });
+    cues.say(`${call.line}_ic`, 'intercom');      // the caller, patched through to the room
     finish(call);
   });
 

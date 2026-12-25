@@ -37,13 +37,19 @@
   start 2 s into the fade, ringing ducked under them, 1 s fade on restart. Debug K skips to a
   song's end. DESIGN §7 "Music" updated.
 
+- Milestone 4 part 3 (25 Dec): voiced phone and intercom lines. game/audio/voice/lines.json is the
+  single source of line text (3 task calls, Ministry exchange, 2 decision calls, Akimov «Нажимаю
+  АЗ-5!»), each phone line with a "БЩУ-4, …" intercom variant. tools/gen_voices.py (Piper; denis,
+  dmitri, ruslan) writes committed wavs. voice.js: phone and intercom chains, queued lines, radio
+  ducking, pause, stop at the explosion. ui/subtitles.js: RU + EN always; L = log and documents only.
+  Relaying a call on the intercom now plays the caller's intercom variant (old player relay text
+  removed). Debug V cycles lines through both chains.
+
 ## Next
-- Milestone 4 part 3: voices (Piper lines, telephone filter) on the voice bus.
 - Milestone 4b: figures (§13), incl. the two agents via onSavedDoorOpen().
 
 
 ## Known issues
-- 60 fps on the target i3 laptop not yet verified (only tested headless with software rendering).
 - The night plays in ~8.5 min, not ~10: main ends at the explosion, ~16 s into the slow-motion segment.
 - Which pump numbers coast (13, 14, 23, 24) is a cosmetic choice; counts come from the sim.
 - Phone call times and messages (23:12, 00:05, 01:10) and reading windows are design choices, untuned.
@@ -56,6 +62,9 @@
   early press.
 - Second thump uses a fixed 3 s (SECOND_THUMP_S): the timeline has no second-explosion event.
   meta.times.explosion2 is used if the sim export adds it.
-- Music files (game/audio/music/, ~30 MB, copyrighted) are committed to git, but DESIGN §7 says
-  they are in .gitignore and .gitignore does not list them. Decide: untrack + ignore, or update DESIGN.
+- ruslan voice (electrical shop, department head) is CC BY-NC-SA 4.0: fine for a free release with
+  credit; swap to denis/dmitri if the game is ever sold.
+- Task calls still go "missed" if unanswered; only the decision call falls back to the intercom.
+- The Ministry exchange's intercom variants (ministry_hello_ic, ministry_ack_ic) are generated but unused.
+- Voice tuning (pitch offsets, effect levels) only checked in a desktop Chrome, not on the i3.
 - The saved-ending corridor is a painted plane; the back wall has no real opening (needed for §15).
