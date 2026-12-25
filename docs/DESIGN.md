@@ -12,6 +12,9 @@ unit 4 control room (БЩУ-4) of the Chernobyl NPP from 23:10 on 25 April to
 - One thing can: a hidden sequence ending in AZ-5 inside the safe window (section 6).
 - Every number shown comes from `data/timeline.json`, produced by
   `sim/chernobyl_sim.py` through `sim/export_timeline.py`. The game never invents numbers.
+- The game has two modes, chosen in the main menu (section 16): "26 April 1986"
+  and "Sandbox" (section 17). Sections 1–15 describe the 26 April mode. Sandbox
+  reuses the room, displays, audio and radio, but runs a live reactor model.
 
 Tone: procedural and tense, with tension rising in steps that follow the history
 (section 12). Hum, relays, printers, phone calls, the shift talking over the
@@ -81,8 +84,9 @@ The clock shown on the wall clock and the SKALA display is `clock_start + t`.
   For `orm xe flow setp spec_*`, hold the last value from `main`.
 
 ## 5. Interactions
-Controls: WASD + mouse, E = interact, Tab = event log overlay, L = log language
-(RU/EN), Esc = pause. Hover shows a small label (RU name + EN translation).
+Controls: WASD + mouse, Shift = walk faster, E = interact, J = job sheet, Tab =
+event log overlay, L = log and document language (RU/EN), M = mute, Esc = pause (resume, or back to the main menu, section 16). Hover shows
+a small label (RU name + EN translation).
 
 Cosmetic (do not change the data):
 - Phones ring at events; picking up plays the caller's voiced line on the handset
@@ -142,7 +146,8 @@ the player's test log (section 11), then text cards.
   lit corridor painted in the doorway). From milestone 4b, two KGB agents walk
   in (hook `onSavedDoorOpen(fn)` in `story/endings.js`). 3 s later, fade to black.
 - Ending timers count play time: they stop while the game is paused.
-- Screens turn with Space / Enter / E / click; the last one restarts.
+- Screens turn with Space / Enter / E / click; the last one returns to the main
+  menu (section 16).
   One card states the fiction plainly: "This ending is fiction. Shutting the
   reactor down was an operator's duty, not treason. The flaw in the rod tips
   had already shown up in 1983 and was still in every RBMK reactor."
@@ -254,7 +259,10 @@ only way out was earlier, when the operators followed the regulations and
 stopped instead of pulling rods to recover power.
 
 ## 7. Audio
-Engine: Web Audio, one AudioContext started by the pointer-lock click. Buses:
+Engine: Web Audio, one AudioContext, built at page load for the main menu and
+running from the first click or key press the browser accepts (section 16); with
+`?debug` it is built by the click that starts the game. M mutes; the mute is not
+kept across page loads. Pause suspends the context. Buses:
 sfx, ambience, alarms, voice, music, into a master gain. Ambience and alarm
 volume follow tension (section 12). Positional sounds use a PannerNode with
 `equalpower` panning (not HRTF, for the i3); the listener follows the camera.
@@ -271,7 +279,7 @@ Sources:
   No Half-Life (Valve) assets.
 - HL1 feel: samples are resampled to 22.05 kHz with light bit-crushing once, at
   load time.
-- Footsteps: one material (linoleum), one step per ~0.6 m walked (tuned),
+- Footsteps: one material (linoleum), one step per 1.2 m walked (tuned),
   random variant, ±5 % pitch.
 
 Events:
@@ -287,7 +295,7 @@ Music (local only, not in git):
   (Molchat Doma, Судно), `end_silence.mp3` (Molchat Doma, Клетка),
   `end_saved.mp3` (the player's choice), each ~30 s; radio songs in
   `game/audio/music/radio/` as `radio1.mp3`, `radio2.mp3`, … numbered without
-  gaps (the game probes upward and stops at the first missing number). A
+  gaps (their number is `SONG_COUNT` in `game/src/audio/radio.js`). A
   missing file is skipped silently.
 - Radio on a desk with two controls: a power knob (on/off) and a "next" button.
   Songs play in shuffled order without repeats, each from the start; when one
@@ -295,7 +303,7 @@ Music (local only, not in git):
   power-on and on "next". Positional, small-speaker filter, quieter while a
   phone rings or a call plays, pauses with the game, stops at the explosion
   (power fails) and fades out with the fade to black.
-- Ending songs start with the fade to black and play once under the message,
+- Ending songs start 2 s after the fade to black begins and play once under the message,
   test log and cards; silence after. They fade out on restart. Streamed
   through a media element, not decoded into memory.
 
@@ -343,10 +351,15 @@ Voices:
 2. Full playback: schedule, interpolation, all displays, annunciators, event log (Tab).
    Plus a room detail pass: dimmer lighting, props (section 2). (done)
 2b. Tasks and diary (section 11), tension levels (section 12), interactive documents (section 14). (done)
-3. AZ-5, hidden sequence, decision scene, three endings with fade and message (sections 5, 6).
+3. AZ-5, hidden sequence, decision scene, three endings with fade and message (sections 5, 6). (done)
 4. Audio (section 7), in three parts: engine, room sound, effects, alarms and
-   footsteps; music (radio and ending songs); phone and intercom voices (Piper).
-4b. Figures (section 13), including the two agents in the "saved" ending.
+   footsteps; music (radio and ending songs); phone and intercom voices (Piper). (done)
+4b. Figures (section 13), including the two agents in the "saved" ending. (postponed)
+4c. Main menu with sound, start screen, pause screen (section 16). (done)
+4d. Sandbox, reactor side (section 17), in three parts: (1) Python model, JS port
+   and parity test; (2) controls and live displays; (3) dispatcher orders,
+   rounds, faults, meltdown and incident report.
+4e. Sandbox, plant side: feedwater, drum level, turbines, steam dump, ECCS (section 17).
 5. Intro (SKALA boot/login), finale effects, ending screens.
 6. Polish, test on the target laptop, publish to itch.io (replace the private
    songs first, section 7).
@@ -364,6 +377,8 @@ Voices:
   sequence of events is historical."
 - The hidden sequence, the decision scene and the "saved" ending are fiction
   built on historical facts (section 6, "History vs fiction").
+- Sandbox is an ordinary fictional shift. Its extra physics (decay heat, dry-out)
+  and trip limits are tuned model values, not plant data (section 17).
 
 ## 11. Tasks
 The player has a job sheet (J opens it, a clipboard in the hand). Tasks fit a
@@ -469,3 +484,148 @@ Instead of fading to black at once, the game goes on:
   ending's text cards.
 - Scope: a new small level (corridors, stairwell, viewpoint), emergency lighting,
   same i3 performance budget.
+
+## 16. Main menu
+- Shown on load, before anything plays. Background: the real control room scene
+  from one fixed camera, dim, with no playback running.
+- Text in the pixel font, RU with EN under it. Mouse, or arrow keys + Enter.
+
+| Item | Action |
+|---|---|
+| 26 апреля 1986 / 26 April 1986 | Starts the 26 April mode at 23:10 |
+| Песочница / Sandbox | Starts sandbox. Greyed out, "В разработке / In development", until milestone 4d part 2 |
+| Управление / Controls | Key list |
+| Авторы / Credits | Contents of CREDITS.md, and the "simplified physics model" line (section 10) |
+
+- Start screen: browsers block sound until the player clicks or presses a key, so
+  the first load shows "Нажмите любую клавишу / Press any key" over the room. That
+  input starts the AudioContext and opens the menu, and never selects an item. Esc
+  is ignored here: Chrome doesn't count it as input that allows sound. Skipped when
+  the context is already allowed to run (e.g. on returning to the menu); the game
+  waits up to 400 ms at load to find out.
+- Menu sounds: the room tone (section 7) at tension 0, fading in over 1–2 s; a
+  quiet relay click when the highlight moves to another item (mouse or arrows,
+  once per change, not while the mouse stays on it); a heavier switch click on
+  select. Clicking a greyed-out item gives a dull click; the arrow keys skip it. M
+  mutes. No panel beeps, no music. The Controls and Credits pages scroll and close
+  silently.
+- The click that starts a mode also locks the pointer. The room tone carries on
+  into the game without a gap.
+- Esc in game: pause with "Продолжить / Resume" and "Главное меню / Main menu".
+  Leaving a run discards it; the diary is kept. The pause screen is silent.
+- A mode always starts from a clean state, also after an ending or an abandoned run:
+  returning to the menu reloads the page.
+- `?debug=1` and `?debug=seq` skip the menu and start the 26 April mode.
+- The boot/login intro (milestone 5) plays after "26 April 1986" is chosen.
+
+## 17. Sandbox mode
+An ordinary shift at a working RBMK. Nothing is scripted: no historical events, no
+regulator fault, no turbine test, nobody presses AZ-5 for the player, no story
+endings. The player runs the reactor and can wreck it.
+
+### Setting
+- The same room, on a fictional ordinary day: Tuesday 12 March 1985, from 08:00.
+  No shift end; the clock just runs.
+- The player is the reactor operator (СИУР), unnamed, not Marchenko. They also
+  work the pump desk (a simplification: really a separate operator).
+- Start: steady 3200 MW, xenon in equilibrium, ORM 29.3, 6 pumps running, 2 on standby.
+- Remove or swap everything tied to 26 April: test program, turbine-test job sheet,
+  shift logbook entries, test documents, the Ministry line, the hidden sequence,
+  decision calls, and the ECCS plate "disconnected since 14:00 25.04" (ECCS shows ready).
+
+### Physics
+- Live, not played back. Python stays the source of truth: `sim/sandbox_sim.py`
+  imports the constants and functions of `chernobyl_sim.py` and adds a
+  `step(state, inputs, dt)`. `chernobyl_sim.py` and `timeline.json` do not change.
+- `sim/export_sandbox.py` writes `data/sandbox.json` (constants, start state) and
+  `data/sandbox_tests.json` (reference runs). `game/src/sandbox/reactor.js` is a port
+  of the same step and must match the reference runs. No physics constant is typed in JS.
+- Same reactor as the 26 April model (same structural absorption).
+- Step: 0.05 s (up to 0.1 s at 60×); 0.0005 s while ρ > 0.5 β. In the matrix
+  exponential, accumulate exp(M) − I while squaring, to limit round-off.
+
+Additions to the model (tuned values, not plant data):
+
+| Addition | Rule |
+|---|---|
+| Decay heat | 6.6 % of power at equilibrium, in 5 groups: share 1.6 / 1.7 / 1.3 / 1.2 / 0.8 %, time constant 10 / 100 / 1000 / 2·10⁴ / 3·10⁵ s. Heat = 93.4 % of fission power + the groups |
+| Dry-out | Fuel-to-water heat transfer × (1 − 0.98·smoothstep(void from 0.80 to 0.93)) |
+| Pump changes | Flow follows the running pump count with a 30 s time constant |
+| Natural circulation | Flow never below 4 % of 6-pump flow |
+| Setpoint | Moves at no more than 5 MW/s (10 MW/s trips the reactor) |
+| Rods | ORM is limited to 0–211 equivalent rods |
+| Manual → auto | No jump: the regulator restarts from the current ORM, and the setpoint is set to the current power |
+| Drum pressure | The `chernobyl_sim.py` formula for before the test (turbine valves hold ~70 atm) |
+| Shutdown | Once fission power falls below 1 MW it is latched at zero for good; decay heat and xenon keep running |
+
+### Controls
+| Desk | Control |
+|---|---|
+| Reactor (СИУР) | Regulator auto / manual; power setpoint up / down; rods in / out while held (manual only, 0.1 equivalent rod/s); AZ-5 (cover not sealed); two protection bypass keys under covers |
+| Pumps (СИБ) | On / off for each of the 8 pumps |
+| Wall clock | Time speed 1× / 10× / 60×; drops to 1× on any `alarm` |
+
+- Other switches stay decorative. All existing displays read the live state.
+- Every state change has a lamp or gauge the player can see from the control.
+
+### Protections
+| Trip | Limit | Action |
+|---|---|---|
+| Power (АЗМ) | above 110 % of the setpoint | AZ-5 |
+| Period (АЗС) | shorter than 20 s (1 s smoothing) | AZ-5 |
+
+- Each has a warning first: power above 105 %, period below 40 s, ORM below 15 rods.
+- Low ORM never trips the reactor; it only warns. Same trap as in 1986.
+- With both protections on, no single mistake at normal ORM destroys the reactor.
+  Destroying it takes a bypass, or AZ-5 with almost no rods left.
+- After AZ-5, or if xenon kills the chain reaction, the reactor stays shut down.
+  The player can stay in the room, or start a new shift from the pause menu.
+  Restarting the reactor is not modelled (the model has no neutron source).
+
+### Destruction
+Both happen when the hottest fuel reaches 3100 K:
+- **Explosion**: ρ reached 1 β, or power passed 10× nominal. Uses the 26 April finale.
+- **Meltdown**: anything slower. Channels rupture one by one: alarms flood, rumble,
+  steam, lights fail, no blast. Then a fade.
+
+Then an incident report on one typed page: time, type, the player's last actions
+with times, protections bypassed, limits crossed, and what would have prevented it.
+Built by rules from the recorded actions, never invented. Then restart or menu.
+
+### Tasks
+A switch on the sandbox start screen: "Задания / Tasks" on or off. Off = free play
+with no orders, rounds or random faults. Nothing is a fail state; ignored tasks are
+only marked missed.
+
+- **Dispatcher orders** (phone): change power to X by a time, hold for N hours.
+  Normal orders: 2000–3200 MW, at most 800 MW/h, hold 2–4 h; ORM stays above 17.
+  Rarely, an order for 1600 MW for 4 h: ORM would fall to about 10, so the right
+  answer is to refuse by phone. Power is thermal MW until milestone 4e.
+- **Rounds**: log readings (section 11 mechanic), take a SKALA printout, check ORM.
+- **Random faults**, one at a time, always recoverable: one pump trips (the
+  regulator copes); two pumps trip (start the standby pumps within about 30 s at
+  full power); the regulator drops to manual; the power meter sticks (compare with SKALA).
+
+Tension (section 12) follows the live state: 0 normal, 1 warning, 2 alarm, 3 after a
+trip with rising power or once destruction starts.
+
+### Reference results (prototype, 25 Dec 2026)
+The Python model must reproduce these within a few percent:
+
+| Run from steady 3200 MW, unless stated | Result |
+|---|---|
+| Nothing touched, 1 h | Stays at 3200 MW, ORM 29.3 |
+| 1 pump lost, regulator on | Peak 3370 MW, no trip |
+| 2 pumps lost, nothing done | Power trip after about 33 s |
+| 2 pumps lost, 2 standby started after 30 s | Peak 3504 MW, no trip |
+| Rods out 0.1/s, protections on | Power trip after 10 s |
+| Rods out 0.1/s, protections off | Meltdown after about 75 s |
+| All pumps off, protections off, regulator on | Meltdown after about 75 s |
+| All pumps off and AZ-5 at once | Survives, hottest fuel 1843 K |
+| To 2400 MW at 800 MW/h, hold 4 h | Lowest ORM 22.6 |
+| To 1600 MW at 800 MW/h, hold 4 h | Lowest ORM 10.2 |
+| To 200 MW at 6000 MW/h, AZ-5 after 1.5 h in total, protections off | ORM 0, explosion |
+
+### Not in the first version (milestone 4e or later)
+Feedwater, drum level, turbine load and electrical MW, steam dump, ECCS, cold
+start-up, refuelling, flux shape (the model is a point reactor).

@@ -65,14 +65,18 @@
   (same nodes). Cues menu.move / menu.select / menu.off in sounds.js; M mutes in the main menu. The pause
   menu is silent (its context is suspended). Checked headless (Playwright): cue counts, start, pause, back
   to the menu, debug URLs.
+- Radio (25 Dec): song count is fixed (SONG_COUNT in audio/radio.js, now 6) instead of probing for files at
+  load, which logged a 404. Update it when adding radioN.mp3 files.
+- Design (25 Dec): DESIGN §5, §7, §9 and §16 brought in line with the code.
 
 ## Next
 - Milestone 4d part 1: sandbox model in Python, JS port, parity test (§17).
 - Milestone 4d part 2: sandbox controls and live displays.
 - Milestone 4d part 3: orders, rounds, faults, meltdown, incident report.
 - Milestone 4e: sandbox plant side.
+- Milestone 5: intro, finale effects. Screen shake and flickering lights (§6, §8) are not in the code yet.
 - Postponed: milestone 4b, figures (§13), incl. the two agents via onSavedDoorOpen().
-- Before 4d: CLAUDE.md still says the game only plays back timeline.json; add the sandbox exception.
+- CLAUDE.md: the sandbox exception is in the physics rule, but the end of the old rule is still under it; remove it.
 
 
 ## Known issues
@@ -86,6 +90,8 @@
   ignores Esc for pointer lock); not run on the i3 yet.
 - Menu sounds: levels set without listening; the start screen ignores Esc (Chrome doesn't count it as input).
   The mute is not kept when returning to the menu (page load).
+- After a code change the browser may mix cached and new files (python's http.server sends no cache headers)
+  and hang on "Loading…". Hard reload (Ctrl+Shift+R), or keep DevTools > Network > Disable cache on.
 - Sandbox trip limits, rod speed, fault timing and dry-out values are untuned design choices (§17).
 - Safe early-AZ-5 scenarios still log a boom-level "PROMPT CRITICAL" event (e.g. press at 00:32), so
   annunciators blink at boom rate in the saved ending. Comes from the sim; decide whether to retune.

@@ -10,7 +10,9 @@ can't change history, except via one hidden ending (see docs/DESIGN.md).
 - Must run smoothly on Intel i3 / 8GB / integrated GPU
 
 ## Rules
-- Physics source of truth = sim/chernobyl_sim.py. Game never invents numbers;
+- Physics source of truth = the Python sims. The 26 April mode only plays back
+  data/timeline.json. Sandbox runs a JS port of sim/sandbox_sim.py that must pass
+  the parity test. Change physics only in the sims.;
   it plays back data/timeline.json. Change physics only in the sim.
 - Keep files small and single-purpose.
 - Edit files in place; never rewrite a whole file for a small change.
