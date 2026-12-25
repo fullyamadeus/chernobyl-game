@@ -139,12 +139,14 @@ const START_TEXT = 'ЧАЭС · Блок 4 · БЩУ-4\n\nClick to start\n\nWASD
 const MODES = {
   night: () => { audio.start(); lock.request(); },
 };
+const ROOM_FADE_S = 1.5, AUTOPLAY_WAIT_MS = 400;
 let running = false;                 // false until a mode has the pointer: only the menu is shown
 function startMode(id) { if (MODES[id]) MODES[id](); }
 
-const lock = makeLock(controls.plc, () => audio.engine.suspend());
+// No lock: back to silence, but the main menu keeps its room tone.
+const lock = makeLock(controls.plc, () => { if (running) audio.engine.suspend(); });
 const menu = makeMenu(document.getElementById('menu'),
-  { onStart: startMode, onResume: () => lock.request() });
+  { onWake: () => audio.start(), onStart: startMode, onResume: () => lock.request() });
 controls.plc.addEventListener('lock', () => {
   running = true;
   overlay.classList.add('hidden');
@@ -160,8 +162,12 @@ if (params.has('debug')) {
   overlayText.textContent = START_TEXT;
   overlay.addEventListener('click', () => startMode('night'));
 } else {
-  overlay.classList.add('hidden');
-  menu.open('main');
+  // The start screen is only needed while the browser blocks sound (not after toMenu()).
+  audio.start(ROOM_FADE_S);
+  audio.engine.running(AUTOPLAY_WAIT_MS).then((ok) => {
+    overlay.classList.add('hidden');
+    menu.open(ok ? 'main' : 'start');
+  });
 }
 
 // Behind the main menu: the room from one fixed camera, rendered once (again after a resize).
@@ -191,7 +197,7 @@ function updateDisplays(now) {
   const level = tension.level(t, state.depth, now / 1000);
   const red = annunciators.update(now / 1000, level);
   redLight.intensity = level >= 2 ? Math.min(red, 3) * 1.5 : 0;
-  audio.update(state, level);
+  if (running) audio.update(state, level);      // the menu has the room tone only
   if (params.has('debug')) {
     debugEl.textContent = `t=${t.toFixed(2)}  ${clockString(clockStart + t)}  ` +
       `${playback.segment.label}  x${playback.speed}  P=${state.P.toFixed(1)}  tension=${level}  ` +

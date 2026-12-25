@@ -1,4 +1,5 @@
-// One AudioContext (DESIGN §7), created by start() inside the pointer-lock click. Buses sfx,
+// One AudioContext (DESIGN §7), created by the first start(). Before any user input the browser
+// may keep it suspended; a start() inside a click or key press then runs it. Buses sfx,
 // ambience, alarms, voice, music -> master. suspend()/resume() follow pause. M mutes master.
 // panner(pos, bus) makes a positional source input; listen(camera) runs every frame.
 import { ui } from '../ui.js';
@@ -32,6 +33,15 @@ export function makeEngine() {
         for (const f of started) f(ctx);
       }
       ctx.resume();
+    },
+    // Resolves true once the context runs, or false if it still doesn't after `ms`.
+    running(ms) {
+      return new Promise((done) => {
+        const check = () => { if (ctx.state === 'running') done(true); };
+        ctx.addEventListener('statechange', check);
+        setTimeout(() => { ctx.removeEventListener('statechange', check); done(false); }, ms);
+        check();
+      });
     },
     suspend() { if (ctx) ctx.suspend(); },
     resume() { if (ctx) ctx.resume(); },

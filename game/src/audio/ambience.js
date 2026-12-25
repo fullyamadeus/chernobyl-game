@@ -1,7 +1,8 @@
 // Room tone (DESIGN §7): 50 Hz mains hum with quiet 100/150 Hz harmonics, a very quiet
 // fluorescent buzz, ventilation (brown noise low-passed at 400 Hz), and soft panel beeps from
 // random panel positions every BEEP_MIN–BEEP_MAX real s, more often with tension. The
-// ambience bus follows tension (§12). powerDown(t) fades it all out within ~0.5 s.
+// ambience bus follows tension (§12). fadeIn(s) raises the room tone from silence (main menu;
+// no beeps there, as update() only runs in the game). powerDown(t) fades it all out within ~0.5 s.
 import { onArc } from '../layout.js';
 import { noiseSource, beep } from './synth.js';
 
@@ -40,12 +41,18 @@ export function makeAmbience(engine, ctx) {
       if (dead) return;
       const now = ctx.currentTime;
       if (level !== lastLevel) { bus.gain.setTargetAtTime(AMBIENCE_GAIN[level], now, 1.5); lastLevel = level; }
+      if (now > nextBeep + 1) nextBeep = now + interval(level);    // was in the menu
       if (now >= nextBeep) {
         const p = onArc((Math.random() - 0.5) * 22, 0.3);
         engine.move(beeps, { x: p.x, y: 0.9 + Math.random() * 1.5, z: p.z });
         beep(ctx, beeps, now, 0.05 + Math.random() * 0.04, [880, 1200, 1500][Math.floor(Math.random() * 3)]);
         nextBeep = now + interval(level);
       }
+    },
+    fadeIn(seconds) {
+      const now = ctx.currentTime;
+      room.gain.setValueAtTime(0, now);
+      room.gain.linearRampToValueAtTime(1, now + seconds);
     },
     powerDown(t) {
       dead = true;

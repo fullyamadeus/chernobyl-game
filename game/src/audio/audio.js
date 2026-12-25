@@ -1,4 +1,6 @@
-// Audio wiring (DESIGN §7). Nothing is built until start() (the pointer-lock click).
+// Audio wiring (DESIGN §7). Nothing is built until the first start(): at page load for the main
+// menu, or the pointer-lock click with ?debug. start(fadeIn): s to fade the room tone in, only
+// used when that call builds it; later calls just make sure the context runs.
 // Hooks: cues.js (game actions, radio controls, voice lines, ending fade/restart), events.on
 // (timeline events), pointer lock (pause suspends the context and pauses media elements),
 // ui 'ending' (room sound fades with the 2 s fade to black). With debug, K seeks the radio
@@ -113,7 +115,7 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks, 
       const name1 = s.samples[Math.floor(Math.random() * s.samples.length)];
       p.samples.play(name1, out, { rate: s.rate || 1, gain: s.gain ?? 1 });
     }
-    if (s.synth) SYNTH[s.synth](p.ctx, out, now + 0.01);
+    if (s.synth) SYNTH[s.synth](p.ctx, out, now + 0.01, s.synthGain);
   });
   events.on((e, info) => { if (p) p.alarms.onEvent(e, info); });
   plc.addEventListener('lock', () => { engine.resume(); resumeAll(); });
@@ -152,7 +154,11 @@ export function makeAudio({ camera, plc, events, data, scenarios, props, tasks, 
     engine,
     get radio() { return p && p.radio; },        // debug
     get voice() { return p && p.voice; },        // debug
-    start: () => engine.start(),
+    start(fadeIn = 0) {
+      const first = !p;
+      engine.start();
+      if (first && fadeIn) p.ambience.fadeIn(fadeIn);
+    },
     frame(t) {
       if (!p) return;
       engine.listen(camera);

@@ -1,7 +1,8 @@
 // The single map from game actions (cues.js names, event levels) to sounds (DESIGN §7).
 // samples: names under game/audio/sfx/ (one picked at random); synth: a synth.js function
-// name; rate / gain: playback rate and level. Continuous sounds (room tone, whine, rumble,
-// phone ring, printer, siren) live in their own modules.
+// name; rate / gain: sample playback rate and level; synthGain: a cue's synth level.
+// Continuous sounds (room tone, whine, rumble, phone ring, printer, siren) live in their own
+// modules.
 const flip = ['foley/bookFlip1', 'foley/bookFlip2', 'foley/bookFlip3'];
 const place = ['foley/bookPlace1', 'foley/bookPlace2', 'foley/bookPlace3'];
 
@@ -23,6 +24,10 @@ export const SOUNDS = {
   'az5.seal': { samples: ['foley/metalLatch'], gain: 0.8, rate: 1.25 },
   'az5.cover': { samples: ['foley/metalLatch'], gain: 0.8, rate: 0.85 },
   'az5.press': { samples: ['foley/metalClick'], synth: 'relay', gain: 1.6, rate: 0.9 },
+  // Main menu: highlight moved, item selected, greyed-out item clicked.
+  'menu.move': { synth: 'relay', synthGain: 0.2 },
+  'menu.select': { samples: ['foley/metalClick'], synth: 'relay', gain: 1.5, rate: 0.75 },
+  'menu.off': { samples: ['foley/bookPlace1'], gain: 0.5, rate: 0.7 },
   // Back door.
   'door.open': { samples: ['foley/doorOpen_1', 'foley/doorOpen_2'], gain: 1 },
   'door.rattle': { samples: ['foley/doorClose_1', 'foley/doorClose_2', 'foley/doorClose_3', 'foley/doorClose_4'], gain: 0.9 },
