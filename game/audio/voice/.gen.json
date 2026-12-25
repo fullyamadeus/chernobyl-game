@@ -27,21 +27,21 @@
   "hash": "c1e9c09499453bc7",
   "wav": "83f8963404cd8e56"
  },
- "decision1": {
-  "hash": "381620d410bc1d64",
-  "wav": "b62a05569e98f519"
+ "decision_dept_head": {
+  "hash": "9ea632e3c041053d",
+  "wav": "73bb0d074f6ac8dc"
  },
- "decision1_ic": {
-  "hash": "fae7a1871cf05214",
-  "wav": "63c750bf198d16a6"
+ "decision_dept_head_ic": {
+  "hash": "bf6fdafc9822a7cb",
+  "wav": "f568f9b37b7dc647"
  },
- "decision2": {
-  "hash": "857d8a704b46f306",
-  "wav": "3d7384f46a35a883"
+ "decision_first_dept": {
+  "hash": "260e83759e928601",
+  "wav": "819f7d5220d57d28"
  },
- "decision2_ic": {
-  "hash": "0b782640efdde9e7",
-  "wav": "9036b0614fb97d4d"
+ "decision_first_dept_ic": {
+  "hash": "7d4a35cd25eb8246",
+  "wav": "fe4273d6e741dcf4"
  },
  "ministry_ack": {
   "hash": "f8ce29f47bd6be6f",

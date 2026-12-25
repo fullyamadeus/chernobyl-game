@@ -44,6 +44,11 @@
   ducking, pause, stop at the explosion. ui/subtitles.js: RU + EN always; L = log and documents only.
   Relaying a call on the intercom now plays the caller's intercom variant (old player relay text
   removed). Debug V cycles lines through both chains.
+- Decision scene rework (25 Dec): player is Марченко Олег Петрович (story/player.js; lines use
+  {surname}/{name}). Two separate calls (First Department, then the department head), each
+  answered on the phone or falling back to the intercom after 20 s; 10 s at 4×, 1× from the first
+  ring until call 2 ends, 10 s gap, then 4×. AZ-5 unlocks only after call 2. Checked headless
+  (Playwright, S4 at 00:29): answered → saved ending; ignored → intercom, silence ending.
 
 ## Next
 - Milestone 4b: figures (§13), incl. the two agents via onSavedDoorOpen().
@@ -59,7 +64,9 @@
 - Safe early-AZ-5 scenarios still log a boom-level "PROMPT CRITICAL" event (e.g. press at 00:32), so
   annunciators blink at boom rate in the saved ending. Comes from the sim; decide whether to retune.
 - Untuned: S3 accepts P within ±5 % over the last 90 sim s; DECISION_RATE 4; ¼× then 1× after an
-  early press.
+  early press; decision RING_DELAY 10 s, CALL_GAP 10 s, ANSWER_WINDOW 20 s.
+- With S4 at ~00:29, call 2 ends ~00:30:30–00:31:15; a late finish lands in the 00:31:00–00:31:30
+  damaged window, so AZ-5 stays locked until 00:32.
 - Second thump uses a fixed 3 s (SECOND_THUMP_S): the timeline has no second-explosion event.
   meta.times.explosion2 is used if the sim export adds it.
 - ruslan voice (electrical shop, department head) is CC BY-NC-SA 4.0: fine for a free release with

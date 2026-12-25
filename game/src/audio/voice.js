@@ -1,7 +1,8 @@
 // Phone and intercom voices (DESIGN §7 "Voices") on the voice bus. Text and ids come from
 // audio/voice/lines.json; each line with a `tts` has audio/voice/<id>.wav (Piper, made by
 // tools/gen_voices.py, or a real recording). A line without a wav (the player's own words, or
-// a missing file) is silent: its subtitles show for a time from its length.
+// a missing file) is silent: its subtitles show for a time from its length. {surname} etc. in
+// the text are the player's name (story/player.js).
 // playLine(id, 'phone' | 'intercom') queues the line and returns a promise that resolves when
 // it ends. Lines never overlap. A line queued within GAP_S of the previous one on the same
 // chain keeps the line open (no hang-up and pickup between them).
@@ -15,6 +16,7 @@
 // suspends the context). stop() cuts everything (the explosion); later lines resolve at once.
 // `active` is true while a line is open or queued (the radio ducks).
 import { noiseSource } from './synth.js';
+import { fillName } from '../story/player.js';
 
 const DIR = 'audio/voice/';
 const PHONE = {
@@ -182,7 +184,7 @@ export function makeVoice(engine, ctx, { intercomAt, subtitles }) {
   const lines = new Map(), clips = new Map();
   const ready = fetch(`${DIR}lines.json`).then((r) => r.json()).then((list) => {
     for (const l of list) {
-      lines.set(l.id, l);
+      lines.set(l.id, { ...l, ru: fillName(l.ru, 'ru'), en: fillName(l.en, 'en') });
       if (l.tts) clips.set(l.id, load(l.id));
     }
   }).catch((e) => console.warn(`voice: ${DIR}lines.json: ${e.message}`));

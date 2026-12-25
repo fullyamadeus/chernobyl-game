@@ -3,8 +3,9 @@
 
 Reads game/audio/voice/lines.json and writes game/audio/voice/<id>.wav (mono, 22.05 kHz,
 16-bit) for every entry with a non-empty `tts`. Entries with an empty `tts` (the player's own
-words) get no file: the game shows their subtitles only. The wavs are committed, so the game
-never needs Piper.
+words) get no file: the game shows their subtitles only. {surname}, {name}, … in `tts` are
+filled with the player's name (RU) from game/src/story/player.js. The wavs are committed, so
+the game never needs Piper.
 
 Setup (once):
     python -m venv ~/.venvs/piper && ~/.venvs/piper/bin/pip install piper-tts numpy
@@ -29,6 +30,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import wave
 from pathlib import Path
 
@@ -40,6 +42,7 @@ ROOT = Path(__file__).resolve().parent.parent
 VOICE_DIR = ROOT / 'game' / 'audio' / 'voice'
 LINES = VOICE_DIR / 'lines.json'
 RECORD = VOICE_DIR / '.gen.json'
+PLAYER = ROOT / 'game' / 'src' / 'story' / 'player.js'
 
 RATE = 22050
 MODEL = 'ru_RU-{}-medium'
@@ -59,12 +62,20 @@ SENTENCE_SILENCE = 0.25           # s between sentences
 PAD = 0.08                        # s of silence before and after
 
 
-def settings(entry):
+def player_names():
+    found = re.findall(r"^\s+(\w+): \{ ru: '([^']*)', en: '[^']*' \},?$", PLAYER.read_text(encoding='utf-8'), re.M)
+    if not found:
+        raise SystemExit(f'no names found in {PLAYER}')
+    return dict(found)
+
+
+def settings(entry, names):
     voice, pitch = SPEAKERS[entry['speaker']]
+    tts = re.sub(r'\{(\w+)\}', lambda m: names[m.group(1)], entry['tts'])
     rng = random.Random(entry['id'])
     length = LENGTH_SCALE * (1 + rng.uniform(-LENGTH_JITTER, LENGTH_JITTER))
     return {'voice': voice, 'pitch': pitch, 'length': round(length, 4), 'noise': NOISE_SCALE,
-            'noise_w': NOISE_W, 'silence': SENTENCE_SILENCE, 'pad': PAD, 'tts': entry['tts']}
+            'noise_w': NOISE_W, 'silence': SENTENCE_SILENCE, 'pad': PAD, 'tts': tts}
 
 
 def digest(s):
@@ -111,13 +122,15 @@ def main():
 
     entries = json.loads(LINES.read_text(encoding='utf-8'))
     record = json.loads(RECORD.read_text()) if RECORD.exists() else {}
+    names = player_names()
+    record = {k: v for k, v in record.items() if any(e['id'] == k for e in entries)}
     voices, made = {}, 0
     for e in entries:
         if not e.get('tts') or (args.only and e['id'] not in args.only):
             continue
         if e['speaker'] not in SPEAKERS:
             raise SystemExit(f"{e['id']}: speaker '{e['speaker']}' has no voice in SPEAKERS")
-        s = settings(e)
+        s = settings(e, names)
         h, out = digest(s), VOICE_DIR / f"{e['id']}.wav"
         rec = record.get(e['id'])
         if out.exists() and not args.force and rec:

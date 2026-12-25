@@ -59,7 +59,8 @@ Sim time t = 0 is 23:10:00. The game plays the night by segments, using the
 | AZ-5 | 01:23:40 → end | 120 for 30 sim s (stops at the explosion, ~4 s) | ¼× slow motion |
 
 Exception: while the decision scene is open (section 6), playback runs at 4×
-(a named constant, tuned in playtests).
+(a named constant, tuned in playtests), except from the first ring of the first
+call until the second call ends, which runs at 1× (real time).
 
 Plus about 45 s of intro (boot/login screen, walking in) and the ending
 (section 6). Total is about 10 minutes.
@@ -96,8 +97,10 @@ Cosmetic (do not change the data):
 
 The one real choice, **AZ-5**:
 1. The cover is sealed and locked by default. E shows "Не ваш пульт, товарищ /
-   Not your desk, comrade." It unlocks only when both are true:
-   - the hidden sequence (section 6) has reached its last step, and
+   Not your desk, comrade." It unlocks only when all are true:
+   - the hidden sequence (section 6) has reached its last step,
+   - the second decision call (section 6) has ended (it stays locked during
+     both calls, even with S4 done), and
    - the scenario for the current sim time has outcome `safe`.
    It relocks when either stops being true (a lifted cover drops back; a broken
    seal stays broken). "Safe" is judged by the same rule as step 3: the
@@ -171,28 +174,51 @@ Details:
 - Debug: `?debug=seq` jumps to 00:27 with S1–S2 done (debug keys on too).
 
 ### Decision scene (after S4)
-About 10 real s after S4 the supervisor phone rings. Picking up plays two
-voiced lines on the handset (section 7 "Voices"). If it isn't answered within
-20 real s, their "БЩУ-4, …" variants play over the intercom.
+The player character is Марченко Олег Петрович (Marchenko Oleg Petrovich),
+fictional, a Dontekhenergo test engineer (`PLAYER` in `story/player.js`; voice
+lines use `{surname}` and `{name}`). After S4 two calls come on the supervisor
+phone, one after the other. All timers count play time (they stop on pause).
 
-- First Department (fictional voice):
-  RU «Товарищ, говорит первый отдел. Сорвёте испытание — это будет расценено
-  как измена. Вашего имени не останется ни в одном документе. Никто не
-  вспомнит, что вы здесь работали. Подумайте, что вы делаете.»
-  EN "Comrade, this is the First Department. Stop this test and it will be
-  treated as treason. Your name will not remain on a single document. No one
-  will remember you ever worked here. Think about what you are doing."
-- The player's department head at Dontekhenergo (fictional):
-  RU «Слушай. Пройдёт сегодня испытание — к маю будешь старшим инженером.
-  Квартира в Киеве. Не ломай себе жизнь из-за пары стержней.»
-  EN "Listen. If the test goes through tonight, you're senior engineer by May.
-  An apartment in Kyiv. Don't wreck your life over a few rods."
+| Step | Duration | Playback |
+|---|---|---|
+| Wait | 10 real s | 4× (`DECISION_RATE`) |
+| Call 1 rings, then plays | up to 20 real s ringing, then the line | 1× |
+| Gap | 10 real s | 1× |
+| Call 2 rings, then plays | as call 1 | 1× |
+| After call 2 | until AZ-5 or 00:43:30 | 4× |
 
-While the decision is open (from S4): playback at 4× (`DECISION_RATE` in
-`story/decision.js`), tension base 2. Normal speed resumes when AZ-5 is
-pressed or the last safe window ends (00:43:30, see section 5); then AZ-5
-relocks for good. If S4 is done after that, the call still comes but
-playback is not slowed.
+- Each call: picked up within 20 real s → the voiced line on the handset
+  (section 7 "Voices"); otherwise its «БЩУ-4, …» variant plays over the intercom.
+- AZ-5 stays locked during both calls; it can unlock only after call 2 ends
+  (section 5, item 1).
+- Normal speed resumes when AZ-5 is pressed or the last safe window ends
+  (00:43:30, see section 5); then AZ-5 relocks for good. If the window ends
+  during the calls, they finish at 1×, then normal speed.
+- If S4 is done after 00:43:30, both calls still come, with no 1× and no 4×,
+  and AZ-5 never unlocks.
+- Tension base 2 from S4 until normal speed resumes.
+
+Call 1, First Department (fictional voice):
+  RU «Товарищ Марченко, говорит первый отдел. Если испытание остановят, нам это
+  не понравится. Пойдут слухи, люди начнут волноваться, а в министерстве ещё
+  одно сорванное испытание никого не обрадует. В интересах партии, чтобы всё
+  прошло гладко. Сделать вам лучше мы не можем. А вот хуже — вполне, товарищ
+  Марченко.»
+  EN "Comrade Marchenko, this is the First Department. If the test is stopped,
+  we will not be pleased. Rumours will spread, people will get nervous, and the
+  Ministry will not welcome another failed test. It is in the Party's interest
+  that this goes smoothly. We can't make things better for you. We can
+  certainly make them worse, Comrade Marchenko."
+
+Call 2, the player's department head at Dontekhenergo (fictional, a different voice):
+  RU «Олег, слушай. Если испытание сегодня пройдёт, я ухожу в Киев, в Минэнерго
+  республики. Моё место займёт Гончаренко, его — Савчук, а я замолвлю слово,
+  чтобы тебя поставили на место Савчука — руководителем группы испытаний.
+  Только не делай глупостей.»
+  EN "Oleg, listen. If the test goes through tonight, I'm off to Kyiv, to the
+  republic's Ministry of Energy. Goncharenko takes my place, Savchuk takes his,
+  and I'll put in a word so you get Savchuk's: head of the test group. Just
+  don't do anything rash."
 
 History vs fiction:
 - Historical: every Soviet plant had a First Department (a secrecy office tied
@@ -202,7 +228,8 @@ History vs fiction:
   was disconnected at 14:00 on 25 April.
 - Fiction: the threat, the promotion offer and the arrest. Pressing AZ-5 was a
   normal operator action. These lines are never put in the mouth of a real
-  person (Dyatlov, Fomin, Bryukhanov).
+  person (Dyatlov, Fomin, Bryukhanov). The names Марченко (the player),
+  Гончаренко and Савчук are fictional.
 
 ### Outcome windows (physics)
 AZ-5 unlocks only where the scenario outcome is `safe`. The current windows

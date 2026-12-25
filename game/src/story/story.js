@@ -1,5 +1,5 @@
-// Milestone 3 wiring: the hidden sequence (S1–S5), AZ-5, the decision scene, the early-AZ-5
-// scenario switch and the endings. update(simT, realNow, finished) runs every frame from
+// Milestone 3 wiring: the hidden sequence (S1–S5), AZ-5 (unlocks at S5, after decision call 2,
+// in a safe scenario), the decision scene, the early-AZ-5 scenario switch and the endings. update(simT, realNow, finished) runs every frame from
 // main.js; realNow is play time in real seconds (it stops while paused).
 import { makeSequence } from './sequence.js';
 import { makeEccsPanel } from './eccs.js';
@@ -29,13 +29,13 @@ export function makeStory({ scene, interact, props, az5Meshes, data, scenarios, 
   makeMinistryLine({ interact, hud, spot: props.spots.ministry, onPress: () => seq.use('ministry', t()) });
 
   const decision = makeDecision({ playback, tension });
-  seq.onStep((id) => { if (id === 'S4') decision.start(now); });
+  seq.onStep((id) => { if (id === 'S4') decision.start(now, t() < scenarios.safeUntil); });
   tasks.hooks.phone = () => decision.pickUp();
   tasks.hooks.ringing = () => decision.ringing;
 
   const az5 = makeAz5({
     interact, hud, meshes: az5Meshes,
-    canUnlock: () => seq.current === 'S5' && scenarios.isSafe(t()),
+    canUnlock: () => seq.current === 'S5' && decision.done && scenarios.isSafe(t()),   // after call 2
     onPress() {
       const pressT = t();
       seq.use('az5', pressT);
