@@ -3,9 +3,10 @@
 //   saved: info.pressReal, info.pressClock; DOOR_AFTER real s after the press the back door
 //   swings open, FADE_AFTER s after that the fade starts.
 // Each: 2 s fade to black, the ending message, the player's test log (DESIGN §11), text cards.
-// Space / Enter / E / click turns the screens; the last one restarts the game.
+// Space / Enter / E / click turns the screens; the last one returns to the main menu.
 import { ui } from '../ui.js';
 import { cues } from '../cues.js';
+import { toMenu } from '../ui/menu.js';
 
 const FADE = 2, DOOR_AFTER = 20, FADE_AFTER = 3, RESTART_FADE = 1;
 const doorSubs = [];
@@ -48,7 +49,7 @@ export function makeEndings({ el, door, tasks, explosionClock }) {
   function show(i) {
     at = i;
     el.innerHTML = `<div class="screen">${screens[i]}</div><div class="keys">` +
-      (i < screens.length - 1 ? '[Space]' : 'Начать заново / Restart [Space]') + '</div>';
+      (i < screens.length - 1 ? '[Space]' : 'Главное меню / Main menu [Space]') + '</div>';
   }
 
   function next() {
@@ -56,7 +57,7 @@ export function makeEndings({ el, door, tasks, explosionClock }) {
     if (at < screens.length - 1) { show(at + 1); return; }
     at = -1;                                     // ignore further keys while the song fades
     cues.emit('ending.restart', null, { seconds: RESTART_FADE });
-    setTimeout(() => location.reload(), RESTART_FADE * 1000);
+    setTimeout(toMenu, RESTART_FADE * 1000);
   }
 
   function fade() {
